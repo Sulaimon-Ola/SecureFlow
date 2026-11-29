@@ -81,3 +81,7 @@ Coverage is enforced per application workspace and written to `coverage/index.ht
 | `GET /api/orders/:id` | Returns order status, item snapshots and total by opaque UUID. |
 
 The local token is held in memory in the admin page. Phase 2 has no user accounts, payment processing, or audited administrator identities. The order UUID is a bearer reference for a fictional order containing no personal information. The cart and retry key are kept for the current SPA session in memory, so a full reload clears them. Use localhost or HTTPS for the browser checkout's UUID generation. Production release and browser automation in CI are later phases.
+
+## Contribute and verify changes
+
+Use a short-lived branch and open a pull request against `main`. The CI workflow lints, migrates a PostgreSQL database, runs the tests with coverage gates, and builds the application. See the [Git and CI workflow](docs/ci-workflow.md) for triggers, review steps, quality artifacts and branch protection instructions.

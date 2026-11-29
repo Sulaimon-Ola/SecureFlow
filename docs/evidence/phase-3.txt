@@ -1,0 +1,172 @@
+Started 2026-11-29T18:49:17Z
+b3e2166fcf8f36585b69ef68e6ed4c71e21defb4
+v24.22.3
+11.19.1
+1.7.11
+installed by downloading from release page
+built with go1.25.7 compiler for linux/amd64
+actionlint passed
+PostgreSQL 17 service health check passed
+
+$ Install dependencies (workflow shell step)
+npm ci --no-audit --no-fund
+
+added 328 packages in 3s
+
+$ Lint (workflow shell step)
+npm run lint
+
+> secureflow@0.1.0 lint
+> eslint .
+
+
+$ Create application database and verify migrations (workflow shell step)
+mkdir -p test-results
+node --input-type=module <<'NODE'
+import pg from 'pg'
+const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL })
+await client.connect()
+try {
+  await client.query('CREATE DATABASE secureflow_ci')
+} finally {
+  await client.end()
+}
+NODE
+npm run migrate -w @secureflow/api | tee test-results/migrations.txt
+npm run migrate -w @secureflow/api | tee -a test-results/migrations.txt
+
+
+> @secureflow/api@0.1.0 migrate
+> node --env-file-if-exists=.env migrate.js
+
+.env not found. Continuing without it.
+Applied: 001_catalog_orders.sql
+
+> @secureflow/api@0.1.0 migrate
+> node --env-file-if-exists=.env migrate.js
+
+.env not found. Continuing without it.
+Database schema is up to date
+
+$ Test and enforce coverage (workflow shell step)
+npm run coverage -- --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml |
+  tee test-results/coverage.txt
+
+
+> secureflow@0.1.0 coverage
+> vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/junit.xml
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+      Coverage enabled with v8
+
+ ✓ apps/api/test/validation.test.js (9 tests) 13ms
+ ✓ apps/api/test/app.test.js (8 tests) 249ms
+ ✓ apps/web/test/app.test.jsx (6 tests) 817ms
+
+ Test Files  3 passed (3)
+      Tests  23 passed (23)
+   Start at  18:49:27
+   Duration  2.01s (tests 44%, environment 32%, import 13%, transform 8%, worker 3%)
+
+JUNIT report written to /workspace/SecureFlow/test-results/junit.xml
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |   93.75 |       93 |   94.62 |   94.87 |
+ api            |       0 |        0 |       0 |       0 |
+  migrate.js    |       0 |      100 |     100 |       0 | 5-9
+  server.js     |       0 |        0 |       0 |       0 | 5-12
+ api/src        |    98.7 |      100 |     100 |   98.55 |
+  migrations.js |    91.3 |      100 |     100 |      90 | 23-24
+ web/src        |   97.35 |    89.61 |   98.27 |   99.19 |
+  App.jsx       |     100 |       75 |     100 |     100 | 14,39
+  api.js        |   91.66 |     90.9 |      75 |     100 | 12,18
+  main.jsx      |       0 |      100 |     100 |       0 | 7
+  resources.jsx |     100 |    84.61 |     100 |     100 | 10-11
+  shop.jsx      |   97.82 |     87.5 |     100 |     100 | 10,70
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.75% ( 300/320 )
+Branches     : 93% ( 133/143 )
+Functions    : 94.62% ( 88/93 )
+Lines        : 94.87% ( 259/273 )
+================================================================================
+
+$ Build production assets (workflow shell step)
+started=$(date +%s%3N)
+npm run build | tee test-results/build.txt
+elapsed_ms=$(( $(date +%s%3N) - started ))
+printf 'Build wall time: %s ms\n' "$elapsed_ms" | tee -a test-results/build.txt "$GITHUB_STEP_SUMMARY"
+
+
+> secureflow@0.1.0 build
+> npm run build -w @secureflow/web && npm run build -w @secureflow/api
+
+
+> @secureflow/web@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-CNbJRKHR.css    1.19 kB │ gzip:  0.63 kB
+dist/assets/index-DnwCbeIt.js   266.53 kB │ gzip: 84.55 kB
+
+✓ built in 355ms
+
+> @secureflow/api@0.1.0 build
+> node --check server.js && node --check migrate.js
+
+Build wall time: 866 ms
+
+$ npm test (standalone test command)
+
+> secureflow@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+
+
+ Test Files  3 passed (3)
+      Tests  23 passed (23)
+   Start at  18:49:31
+   Duration  1.23s (tests 47%, environment 31%, import 17%, transform 3%, worker 1%)
+
+Finished 2026-11-29T18:49:32Z
+
+$ npm run coverage -- --config <temporary config with api branch threshold raised to 100%>
+      Tests  23 passed (23)
+ERROR: Coverage for branches (96.96%) does not meet "apps/api/**" threshold (100%)
+Exit: 1 (expected threshold failure)
+
+$ npm run coverage -- --config <temporary config with web branch threshold raised to 100%>
+      Tests  23 passed (23)
+ERROR: Coverage for branches (89.61%) does not meet "apps/web/src/**" threshold (100%)
+Exit: 1 (expected threshold failure)
+
+$ npm run coverage (unchanged committed thresholds)
+      Tests  23 passed (23)
+Statements   : 93.75% ( 300/320 )
+Branches     : 93% ( 133/143 )
+Functions    : 94.62% ( 88/93 )
+Lines        : 94.87% ( 259/273 )
+Exit: 0
+
+GitHub access checks (this environment)
+$ gh auth status
+The supplied GH_TOKEN was rejected.
+$ gh api repos/Sulaimon-Ola/SecureFlow
+Get "https://api.github.com/repos/Sulaimon-Ola/SecureFlow": Forbidden
+$ gh api repos/Sulaimon-Ola/SecureFlow/branches/main/protection
+Get "https://api.github.com/repos/Sulaimon-Ola/SecureFlow/branches/main/protection": Forbidden
+$ gh api repos/Sulaimon-Ola/SecureFlow/rules/branches/main
+Get "https://api.github.com/repos/Sulaimon-Ola/SecureFlow/rules/branches/main": Forbidden
+$ curl (public repository and Actions pages on github.com)
+HTTP 200, logged-out view
