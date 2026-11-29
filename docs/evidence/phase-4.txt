@@ -1,0 +1,411 @@
+SecureFlow Phase 4 local verification, 29 November 2026 (UTC)
+Base main: c010818af493c3fa352a58ce0c9eee52925b6381
+Feature branch: feature/phase-4-cd; Phase 3 evidence preserved in 8aa8613.
+
+Initial failures and corrections observed
+- docker compose build: npm failed with SELF_SIGNED_CERT_IN_CHAIN. Used the existing Cloud CA via the optional BuildKit npm_ca secret and kept TLS validation enabled.
+- Initial PostgreSQL start: sourced initializer returned Permission denied under the PostgreSQL account. Set executable/readable mode 0755 and recreated only the disposable local volume.
+- Initial migration start: Node could not read /app/apps/api/package.json from the root-owned build context. Runtime image COPY ownership now matches the non-root runtime users.
+- Initial web health check contacted the managed proxy and returned 403, while the local endpoint worked. The container health check now uses BusyBox wget -Y off for its loopback call.
+
+Image base review
+$ docker buildx imagetools inspect node:24.22.3-alpine
+sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+$ docker buildx imagetools inspect nginx:alpine
+sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+$ docker buildx imagetools inspect postgres:17-alpine
+sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+
+Container build commands and final BuildKit output (warm cache)
+$ docker buildx build --progress plain --load --pull --secret id=npm_ca,src=/etc/ssl/certs/ca-certificates.crt -f apps/api/Dockerfile -t secureflow-api:local .
+#15 exporting layers
+#15 exporting layers 0.5s done
+#15 writing image sha256:f3bea040c04d7dc51453b7ab222d0fa2d747ae64a67a280a5a3a2efc41988ab8 done
+#15 naming to docker.io/library/secureflow-api:local done
+#15 DONE 0.5s
+api image build wall time: 3511 ms
+
+$ docker buildx build --progress plain --load --pull --secret id=npm_ca,src=/etc/ssl/certs/ca-certificates.crt -f apps/web/Dockerfile -t secureflow-web:local .
+#18 exporting to image
+#18 exporting layers done
+#18 writing image sha256:4c2b5a5e7a2f666d0769c2e0f72381be65ed618e4019b55123268a6ab871ac36 done
+#18 naming to docker.io/library/secureflow-web:local done
+#18 DONE 0.0s
+web image build wall time: 172 ms
+
+Application checks
+2026-11-29T19:34:58Z
+Docker version 29.9.2, build a82e528
+Docker Compose version v2.40.3
+
+$ npm ci --no-audit --no-fund
+
+added 328 packages in 3s
+
+$ npm run lint
+
+> secureflow@0.1.0 lint
+> eslint .
+
+
+$ npm test
+
+> secureflow@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+
+
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+   Start at  19:35:02
+   Duration  1.97s (tests 42%, environment 34%, import 17%, transform 8%, worker 1%)
+
+
+$ npm run coverage
+
+> secureflow@0.1.0 coverage
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+      Coverage enabled with v8
+
+
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+   Start at  19:35:05
+   Duration  1.98s (tests 46%, environment 30%, import 16%, transform 4%, worker 4%)
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |   93.88 |    93.28 |   94.62 |   94.98 |
+ api            |       0 |        0 |       0 |       0 |
+  migrate.js    |       0 |      100 |     100 |       0 | 5-9
+  server.js     |       0 |        0 |       0 |       0 | 5-12
+ api/src        |   98.76 |      100 |     100 |   98.61 |
+  migrations.js |    91.3 |      100 |     100 |      90 | 23-24
+ web/src        |   97.35 |    89.61 |   98.27 |   99.19 |
+  App.jsx       |     100 |       75 |     100 |     100 | 14,39
+  api.js        |   91.66 |     90.9 |      75 |     100 | 12,18
+  main.jsx      |       0 |      100 |     100 |       0 | 7
+  resources.jsx |     100 |    84.61 |     100 |     100 | 10-11
+  shop.jsx      |   97.82 |     87.5 |     100 |     100 | 10,70
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.88% ( 307/327 )
+Branches     : 93.28% ( 139/149 )
+Functions    : 94.62% ( 88/93 )
+Lines        : 94.98% ( 265/279 )
+================================================================================
+
+$ npm run build
+
+> secureflow@0.1.0 build
+> npm run build -w @secureflow/web && npm run build -w @secureflow/api
+
+
+> @secureflow/web@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-CNbJRKHR.css    1.19 kB │ gzip:  0.63 kB
+dist/assets/index-DnwCbeIt.js   266.53 kB │ gzip: 84.55 kB
+
+✓ built in 215ms
+
+> @secureflow/api@0.1.0 build
+> node --check server.js && node --check migrate.js
+
+Build wall time: 0.812 s
+
+$ actionlint .github/workflows/*.yml
+PASS: CI and CD workflow definitions
+
+$ node check.mjs docs/diagrams/*.mmd
+PASS docs/diagrams/01-architecture.mmd (flowchart-v2)
+PASS docs/diagrams/02-delivery.mmd (flowchart-v2)
+
+Production candidate negative check and Compose verification
+PASS production candidate step rejected mutable tags before API access (exit 1)
+Disposable local registry on 127.0.0.1:55000; this was not GHCR.
+
+$ docker compose -f compose.yaml -f compose.local.yaml up --no-build --wait
+ Network secureflow-local_database  Creating
+ Network secureflow-local_database  Created
+ Network secureflow-local_application  Creating
+ Network secureflow-local_application  Created
+ Volume secureflow-local_database  Creating
+ Volume secureflow-local_database  Created
+ Container secureflow-local-db-1  Creating
+ Container secureflow-local-db-1  Created
+ Container secureflow-local-migrate-1  Creating
+ Container secureflow-local-migrate-1  Created
+ Container secureflow-local-api-1  Creating
+ Container secureflow-local-api-1  Created
+ Container secureflow-local-web-1  Creating
+ Container secureflow-local-web-1  Created
+ Container secureflow-local-db-1  Starting
+ Container secureflow-local-db-1  Started
+ Container secureflow-local-db-1  Waiting
+ Container secureflow-local-db-1  Healthy
+ Container secureflow-local-migrate-1  Starting
+ Container secureflow-local-migrate-1  Started
+ Container secureflow-local-migrate-1  Waiting
+ Container secureflow-local-migrate-1  Exited
+ Container secureflow-local-api-1  Starting
+ Container secureflow-local-api-1  Started
+ Container secureflow-local-api-1  Waiting
+ Container secureflow-local-api-1  Healthy
+ Container secureflow-local-web-1  Starting
+ Container secureflow-local-web-1  Started
+ Container secureflow-local-web-1  Waiting
+ Container secureflow-local-db-1  Waiting
+ Container secureflow-local-migrate-1  Waiting
+ Container secureflow-local-api-1  Waiting
+ Container secureflow-local-api-1  Healthy
+ Container secureflow-local-migrate-1  Exited
+ Container secureflow-local-db-1  Healthy
+ Container secureflow-local-web-1  Healthy
+NAME                         IMAGE                                                                                        COMMAND                  SERVICE   CREATED          STATUS                      PORTS
+secureflow-local-api-1       secureflow-api:local                                                                         "docker-entrypoint.s…"   api       16 seconds ago   Up 10 seconds (healthy)     3000/tcp
+secureflow-local-db-1        postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73   "docker-entrypoint.s…"   db        18 seconds ago   Up 15 seconds (healthy)     5432/tcp
+secureflow-local-migrate-1   secureflow-api:local                                                                         "docker-entrypoint.s…"   migrate   17 seconds ago   Exited (0) 11 seconds ago
+secureflow-local-web-1       secureflow-web:local                                                                         "nginx -g 'daemon of…"   web       15 seconds ago   Up 5 seconds (healthy)      80/tcp, 127.0.0.1:8088->8080/tcp
+migrate-1  | Applied: 001_catalog_orders.sql
+{"status":"ready"}
+uid=1000(node) gid=1000(node) groups=1000(node),1000(node)
+uid=101(nginx) gid=101(nginx) groups=101(nginx),101(nginx)
+PASS local admin reached the real API through Nginx
+
+$ docker tag secureflow-api:local localhost:55000/secureflow-api:phase4
+The push refers to repository [localhost:55000/secureflow-api]
+31015982d82f: Preparing
+0208822238a8: Preparing
+77bf0af073ac: Preparing
+3ff9c67c78d2: Preparing
+33bc658aaafc: Preparing
+d9f34054bd28: Preparing
+b4e5ae444e1d: Preparing
+cb540e45c2e5: Preparing
+75f1d9657d88: Preparing
+d9f34054bd28: Waiting
+b4e5ae444e1d: Waiting
+cb540e45c2e5: Waiting
+75f1d9657d88: Waiting
+33bc658aaafc: Pushed
+31015982d82f: Pushed
+77bf0af073ac: Pushed
+0208822238a8: Pushed
+d9f34054bd28: Pushed
+b4e5ae444e1d: Pushed
+3ff9c67c78d2: Pushed
+75f1d9657d88: Pushed
+cb540e45c2e5: Pushed
+phase4: digest: sha256:900461cab8a646a37a2a97b535f5132a6893c79eadd39c2f901de45ffcba4fda size: 2197
+API_IMAGE=localhost:55000/secureflow-api@sha256:900461cab8a646a37a2a97b535f5132a6893c79eadd39c2f901de45ffcba4fda
+
+$ docker tag secureflow-web:local localhost:55000/secureflow-web:phase4
+The push refers to repository [localhost:55000/secureflow-web]
+23c4e40cd910: Preparing
+93c0144a46eb: Preparing
+1a8a878700df: Preparing
+c08b37398206: Preparing
+2077182dcb76: Preparing
+a0105343f02a: Preparing
+03364f0306f9: Preparing
+a9768a6be580: Preparing
+7b509fab0a06: Preparing
+75f1d9657d88: Preparing
+a0105343f02a: Waiting
+03364f0306f9: Waiting
+7b509fab0a06: Waiting
+75f1d9657d88: Waiting
+a9768a6be580: Waiting
+c08b37398206: Pushed
+2077182dcb76: Pushed
+93c0144a46eb: Pushed
+23c4e40cd910: Pushed
+03364f0306f9: Pushed
+a0105343f02a: Pushed
+a9768a6be580: Pushed
+75f1d9657d88: Mounted from secureflow-api
+7b509fab0a06: Pushed
+1a8a878700df: Pushed
+phase4: digest: sha256:8e8b4c4998af7d91284fc36500b08ebd3202462db6409a14d1068ed5d98ae674 size: 2405
+WEB_IMAGE=localhost:55000/secureflow-web@sha256:8e8b4c4998af7d91284fc36500b08ebd3202462db6409a14d1068ed5d98ae674
+
+$ bash scripts/deploy-staging.sh
+ api Skipped - Image is already being pulled by migrate
+ migrate Pulling
+ web Pulling
+ db Pulling
+ migrate Pulled
+ web Pulled
+ db Pulled
+ Network secureflow-staging_application  Creating
+ Network secureflow-staging_application  Created
+ Network secureflow-staging_database  Creating
+ Network secureflow-staging_database  Created
+ Volume secureflow-staging_database  Creating
+ Volume secureflow-staging_database  Created
+ Container secureflow-staging-db-1  Creating
+ Container secureflow-staging-db-1  Created
+ Container secureflow-staging-migrate-1  Creating
+ Container secureflow-staging-migrate-1  Created
+ Container secureflow-staging-api-1  Creating
+ Container secureflow-staging-api-1  Created
+ Container secureflow-staging-web-1  Creating
+ Container secureflow-staging-web-1  Created
+ Container secureflow-staging-db-1  Starting
+ Container secureflow-staging-db-1  Started
+ Container secureflow-staging-db-1  Waiting
+ Container secureflow-staging-db-1  Healthy
+ Container secureflow-staging-migrate-1  Starting
+ Container secureflow-staging-migrate-1  Started
+ Container secureflow-staging-migrate-1  Waiting
+ Container secureflow-staging-migrate-1  Exited
+ Container secureflow-staging-api-1  Starting
+ Container secureflow-staging-api-1  Started
+ Container secureflow-staging-api-1  Waiting
+ Container secureflow-staging-api-1  Healthy
+ Container secureflow-staging-web-1  Starting
+ Container secureflow-staging-web-1  Started
+ Container secureflow-staging-db-1  Waiting
+ Container secureflow-staging-migrate-1  Waiting
+ Container secureflow-staging-api-1  Waiting
+ Container secureflow-staging-web-1  Waiting
+ Container secureflow-staging-migrate-1  Exited
+ Container secureflow-staging-api-1  Healthy
+ Container secureflow-staging-db-1  Healthy
+ Container secureflow-staging-web-1  Healthy
+migrate-1  | Applied: 001_catalog_orders.sql
+NAME                           IMAGE                                                                                                    COMMAND                  SERVICE   CREATED          STATUS                      PORTS
+secureflow-staging-api-1       localhost:55000/secureflow-api@sha256:900461cab8a646a37a2a97b535f5132a6893c79eadd39c2f901de45ffcba4fda   "docker-entrypoint.s…"   api       18 seconds ago   Up 10 seconds (healthy)     3000/tcp
+secureflow-staging-db-1        postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73               "docker-entrypoint.s…"   db        22 seconds ago   Up 15 seconds (healthy)     5432/tcp
+secureflow-staging-migrate-1   localhost:55000/secureflow-api@sha256:900461cab8a646a37a2a97b535f5132a6893c79eadd39c2f901de45ffcba4fda   "docker-entrypoint.s…"   migrate   20 seconds ago   Exited (0) 11 seconds ago
+secureflow-staging-web-1       localhost:55000/secureflow-web@sha256:8e8b4c4998af7d91284fc36500b08ebd3202462db6409a14d1068ed5d98ae674   "nginx -g 'daemon of…"   web       16 seconds ago   Up 5 seconds (healthy)      80/tcp, 127.0.0.1:8089->8080/tcp
+INSERT 0 1
+PASS: SPA fallback, readiness, product lookup, persisted order, stock decrement, and disabled administration
+Deployment and smoke wall time: 23271 ms
+secureflow_app|f
+001_catalog_orders.sql
+Database schema is up to date
+
+Verify project isolation
+secureflow-local_application
+secureflow-local_database
+secureflow-staging_application
+secureflow-staging_database
+secureflow-local_database
+secureflow-staging_database
+/secureflow-local-db-1 publishes {}
+/secureflow-local-api-1 read_only=true image=secureflow-api:local
+/secureflow-local-web-1 read_only=true image=secureflow-web:local
+/secureflow-staging-db-1 publishes {}
+/secureflow-staging-api-1 read_only=true image=localhost:55000/secureflow-api@sha256:900461cab8a646a37a2a97b535f5132a6893c79eadd39c2f901de45ffcba4fda
+/secureflow-staging-web-1 read_only=true image=localhost:55000/secureflow-web@sha256:8e8b4c4998af7d91284fc36500b08ebd3202462db6409a14d1068ed5d98ae674
+Captured genuine running staging UI screenshot
+
+Controlled failed rollout and recovery
+ web Pulling
+ web Error manifest for localhost:55000/secureflow-web@sha256:0000000000000000000000000000000000000000000000000000000000000000 not found: manifest unknown: manifest unknown
+Error response from daemon: manifest for localhost:55000/secureflow-web@sha256:0000000000000000000000000000000000000000000000000000000000000000 not found: manifest unknown: manifest unknown
+ Container secureflow-staging-web-1  Stopping
+ Container secureflow-staging-web-1  Stopped
+ Container secureflow-staging-db-1  Running
+ Container secureflow-staging-api-1  Running
+ Container secureflow-staging-db-1  Waiting
+ Container secureflow-staging-db-1  Healthy
+ Container secureflow-staging-migrate-1  Starting
+ Container secureflow-staging-migrate-1  Started
+ Container secureflow-staging-migrate-1  Waiting
+ Container secureflow-staging-migrate-1  Exited
+ Container secureflow-staging-api-1  Waiting
+ Container secureflow-staging-api-1  Healthy
+ Container secureflow-staging-web-1  Starting
+ Container secureflow-staging-web-1  Started
+ Container secureflow-staging-db-1  Waiting
+ Container secureflow-staging-migrate-1  Waiting
+ Container secureflow-staging-api-1  Waiting
+ Container secureflow-staging-web-1  Waiting
+ Container secureflow-staging-db-1  Healthy
+ Container secureflow-staging-api-1  Healthy
+ Container secureflow-staging-migrate-1  Exited
+ Container secureflow-staging-web-1  Healthy
+PASS: SPA fallback, readiness, product lookup, persisted order, stock decrement, and disabled administration
+PASS restored verified digest and retained existing order; smoke succeeded again
+Recovered localhost:55000/secureflow-web@sha256:8e8b4c4998af7d91284fc36500b08ebd3202462db6409a14d1068ed5d98ae674
+ Container secureflow-staging-web-1  Stopping
+ Container secureflow-staging-web-1  Stopped
+ Container secureflow-staging-web-1  Removing
+ Container secureflow-staging-web-1  Removed
+ Container secureflow-staging-api-1  Stopping
+ Container secureflow-staging-api-1  Stopped
+ Container secureflow-staging-api-1  Removing
+ Container secureflow-staging-api-1  Removed
+ Container secureflow-staging-migrate-1  Stopping
+ Container secureflow-staging-migrate-1  Stopped
+ Container secureflow-staging-migrate-1  Removing
+ Container secureflow-staging-migrate-1  Removed
+ Container secureflow-staging-db-1  Stopping
+ Container secureflow-staging-db-1  Stopped
+ Container secureflow-staging-db-1  Removing
+ Container secureflow-staging-db-1  Removed
+ Volume secureflow-staging_database  Removing
+ Network secureflow-staging_database  Removing
+ Network secureflow-staging_application  Removing
+ Volume secureflow-staging_database  Removed
+ Network secureflow-staging_application  Removed
+ Network secureflow-staging_database  Removed
+ Container secureflow-local-web-1  Stopping
+ Container secureflow-local-web-1  Stopped
+ Container secureflow-local-web-1  Removing
+ Container secureflow-local-web-1  Removed
+ Container secureflow-local-api-1  Stopping
+ Container secureflow-local-api-1  Stopped
+ Container secureflow-local-api-1  Removing
+ Container secureflow-local-api-1  Removed
+ Container secureflow-local-migrate-1  Stopping
+ Container secureflow-local-migrate-1  Stopped
+ Container secureflow-local-migrate-1  Removing
+ Container secureflow-local-migrate-1  Removed
+ Container secureflow-local-db-1  Stopping
+ Container secureflow-local-db-1  Stopped
+ Container secureflow-local-db-1  Removing
+ Container secureflow-local-db-1  Removed
+ Volume secureflow-local_database  Removing
+ Network secureflow-local_application  Removing
+ Network secureflow-local_database  Removing
+ Volume secureflow-local_database  Removed
+ Network secureflow-local_application  Removed
+ Network secureflow-local_database  Removed
+PASS local and staging disposable stacks removed
+
+$ docker rm -fv secureflow-phase4-registry
+secureflow-phase4-registry
+
+$ docker stop secureflow-phase3-db
+secureflow-phase3-db
+
+$ docker ps -a --filter name=secureflow-local --filter name=secureflow-staging --filter name=secureflow-phase4-registry
+CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
+
+Hosted handoff
+$ git push -u origin feature/phase-4-cd
+[new branch] feature/phase-4-cd -> feature/phase-4-cd
+Implementation commit: 25f6862579e39dda37735c9e4b749ee3d4497b6b
+$ gh pr create --repo Sulaimon-Ola/SecureFlow --base main --head feature/phase-4-cd ...
+Post "https://api.github.com/graphql": Forbidden
+Compare page (HTTP 200): https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-4-cd?expand=1
+Remote main remained at c010818af493c3fa352a58ce0c9eee52925b6381.
+No Phase 4 PR run or hosted staging deployment was observed.

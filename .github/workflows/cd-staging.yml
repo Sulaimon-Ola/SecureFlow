@@ -1,0 +1,130 @@
+name: CD Staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: secureflow-staging
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    name: Publish and verify staging candidate
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    env:
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Verify originating CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$SOURCE_SHA" --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/ci.yml" and .name == "CI" and
+              .status == "completed" and .conclusion == "success" and
+              .event == "push" and .head_branch == "main" and
+              .head_sha == $sha and .repository.full_name == $repo and
+              .head_repository.full_name == $repo
+            ' > /dev/null
+
+      - name: Check out verified source
+        uses: actions/checkout@9f698171ed81b15d1823a05fc7211befd50c8ae0 # v6.0.3
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build and publish images
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir -p deployment-evidence
+          docker_config=$(mktemp -d "$RUNNER_TEMP/secureflow-docker.XXXXXX")
+          export DOCKER_CONFIG="$docker_config"
+          trap 'rm -rf "$docker_config"' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-$SOURCE_SHA"
+          for app in api web; do
+            image="$prefix-$app"
+            started=$(date +%s%3N)
+            docker buildx build --pull --push -f "apps/$app/Dockerfile" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+              --metadata-file "$RUNNER_TEMP/$app.json" -t "$image:$tag" . \
+              2>&1 | tee "deployment-evidence/$app-build.txt"
+            digest=$(jq -er '."containerimage.digest" | select(test("^sha256:[a-f0-9]{64}$"))' "$RUNNER_TEMP/$app.json")
+            printf '%s_IMAGE=%s@%s\n' "${app^^}" "$image" "$digest" >> "$GITHUB_ENV"
+            printf '%s@%s; build and push %s ms\n' "$image" "$digest" "$(( $(date +%s%3N) - started ))" |
+              tee -a deployment-evidence/images.txt
+          done
+
+      - name: Deploy exact images to ephemeral staging
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          secret_dir=$(mktemp -d "$RUNNER_TEMP/secureflow-db.XXXXXX")
+          export DB_PASSWORD_FILE="$secret_dir/password"
+          export DB_ADMIN_PASSWORD_FILE="$secret_dir/admin-password"
+          openssl rand -hex 32 > "$DB_PASSWORD_FILE"
+          openssl rand -hex 32 > "$DB_ADMIN_PASSWORD_FILE"
+          chmod 644 "$DB_PASSWORD_FILE" "$DB_ADMIN_PASSWORD_FILE"
+          {
+            printf 'DB_PASSWORD_FILE=%s\n' "$DB_PASSWORD_FILE"
+            printf 'DB_ADMIN_PASSWORD_FILE=%s\n' "$DB_ADMIN_PASSWORD_FILE"
+          } >> "$GITHUB_ENV"
+          docker_config=$(mktemp -d "$RUNNER_TEMP/secureflow-docker.XXXXXX")
+          export DOCKER_CONFIG="$docker_config"
+          trap 'rm -rf "$docker_config"' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          bash scripts/deploy-staging.sh 2>&1 | tee deployment-evidence/staging.txt
+
+      - name: Record verified staging candidate
+        shell: bash
+        run: |
+          jq -n --arg sha "$SOURCE_SHA" --arg ci "$SOURCE_RUN" --arg staging "$GITHUB_RUN_ID" \
+            --arg attempt "$GITHUB_RUN_ATTEMPT" --arg api "$API_IMAGE" --arg web "$WEB_IMAGE" \
+            '{sha:$sha,ci_run:$ci,staging_run:$staging,attempt:$attempt,api:$api,web:$web}' \
+            > deployment-evidence/staging-candidate.json
+
+      - name: Shut down disposable staging
+        if: ${{ always() && env.DB_PASSWORD_FILE != '' }}
+        shell: bash
+        run: |
+          docker compose -f compose.yaml -f compose.staging.yaml ps -a | tee deployment-evidence/final-status.txt
+          docker compose -f compose.yaml -f compose.staging.yaml down --volumes
+          rm -f "$DB_PASSWORD_FILE" "$DB_ADMIN_PASSWORD_FILE"
+
+      - name: Upload deployment evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: staging-evidence-${{ github.run_attempt }}
+          path: deployment-evidence/
+          if-no-files-found: warn
+          retention-days: 30
