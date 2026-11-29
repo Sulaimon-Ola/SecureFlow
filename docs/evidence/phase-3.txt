@@ -170,3 +170,38 @@ $ gh api repos/Sulaimon-Ola/SecureFlow/rules/branches/main
 Get "https://api.github.com/repos/Sulaimon-Ola/SecureFlow/rules/branches/main": Forbidden
 $ curl (public repository and Actions pages on github.com)
 HTTP 200, logged-out view
+
+Hosted evidence verified from public GitHub run and job pages (UTC)
+$ git push -u origin feature/phase-3-ci
+[new branch] feature/phase-3-ci -> feature/phase-3-ci
+$ gh pr create --repo Sulaimon-Ola/SecureFlow --base main --head feature/phase-3-ci ...
+Post "https://api.github.com/graphql": Forbidden
+Compare page: https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-3-ci?expand=1
+
+$ git push -u origin feature/phase-3-ci-gate-demo
+Run: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297493441
+Job: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297493441/job/141454662258
+Commit: 9ae0ba14511e1781c4961e9347368a73f2106cd3
+Quality gates: failure
+Create application database and verify migrations: success
+Test and enforce coverage: failure, 2026-11-29T18:51:07Z to 18:51:09Z
+Build production assets: skipped
+Upload quality reports: success
+
+$ git push origin feature/phase-3-ci-gate-demo
+Run: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297593806
+Job: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297593806/job/141454982742
+Commit: bfa09ffa30082b834149dea248a12fc9f7337988
+Quality gates: success
+Create application database and verify migrations: success
+Test and enforce coverage: success, 2026-11-29T18:52:05Z to 18:52:07Z
+Build production assets: success, 2026-11-29T18:52:07Z to 18:52:08Z
+Build step duration from GitHub timestamps: 1 s (timestamps have one-second resolution)
+Upload quality reports: success; quality-reports artifact shown on run page
+Total run duration displayed by GitHub: 38 s
+
+Public Actions pages showed step outcomes and timestamps. GitHub required sign-in
+for detailed logs and report contents. Hosted test counts, exact percentages and
+the millisecond build measurement from the job summary could not be read.
+Screenshots show the public run pages. The GitHub asset CDN was blocked by the
+environment, so the browser displayed the pages without their external stylesheets.

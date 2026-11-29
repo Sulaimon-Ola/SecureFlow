@@ -23,3 +23,9 @@ This Codex task can reach the public repository pages and fetch refs. Its GitHub
 - [GitHub Actions workflow syntax](https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions)
 - [GitHub rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets)
 - [Vitest coverage thresholds](https://vitest.dev/config/coverage#coverage-thresholds)
+
+## Failure and recovery demonstration
+
+The temporary evidence branch `feature/phase-3-ci-gate-demo` added a push trigger for itself and one failing test. The [failure run](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297493441) failed the test gate, skipped the build, and uploaded reports. The follow-up commit removed the failing test. The [recovery run](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297593806) then passed the same job, including build and artifact upload. The feature branch keeps the original trigger filters and application tests.
+
+[Open the compare page](https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-3-ci?expand=1) to create the feature PR from an authorized GitHub session. The evidence branch has a scoped trigger so it could demonstrate hosted CI while feature PR creation was blocked, and should stay separate from the PR.
