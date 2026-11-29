@@ -392,3 +392,11 @@ Merge 91a8616 19:47:07Z -> smoke completed 19:48:52Z = 105 s.
 Merge f654f26 20:09:07Z -> smoke completed 20:11:59Z = 172 s.
 Median merge-to-staging lead time: 138.5 s, n=2.
 See docs/kpi-evaluation.md for exact job URLs, calculation methods and limitations.
+
+GitHub handoff
+$ git push -u origin feature/phase-6-observability
+Implementation commit: 7d54e3721f4b626a6d51b94788cddcb984c7cecb
+$ gh pr create --repo Sulaimon-Ola/SecureFlow --base main --head feature/phase-6-observability ...
+Post "https://api.github.com/graphql": Forbidden
+Compare page (HTTP 200): https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-6-observability?expand=1
+No Phase 6 PR CI run was observed. Remote main remained at f654f26220b39d043156ff3d0a1aa37655e0f19a.
