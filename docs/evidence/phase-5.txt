@@ -345,3 +345,33 @@ secureflow-phase5-registry
 
 $ bash scripts/install-trivy.sh /tmp/sf5-validation/tools
 Official release checksum verified; Trivy Version: 0.76.2
+
+Hosted GitHub evidence (UTC, 29 November 2026)
+$ git push -u origin feature/phase-5-devsecops
+Implementation commit: 69b48bd4720cc93dc81bf5d8a4f42dcbe2372278
+$ gh pr create --repo Sulaimon-Ola/SecureFlow --base main --head feature/phase-5-devsecops ...
+Post "https://api.github.com/graphql": Forbidden
+Compare page (HTTP 200): https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-5-devsecops?expand=1
+
+The separate evidence branch adds only its own CI push trigger and the
+demonstration steps. The product branch has neither of these changes.
+
+Failure run: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592
+Job: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592/job/141475530278
+Evidence commit: f969ed9daf71792aa1e3d559eab2fe0df7b1c4cf
+Result: Failure; GitHub displayed 1m 21s.
+Playwright and repository scan: success.
+Controlled Phase 4 API digest scan: failure.
+Verify progression after security gates: skipped.
+Upload quality reports: success, artifact 15327151832.
+
+Recovery run: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264
+Job: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264/job/141475641887
+Evidence commit: 19babb0f9aa01f917d01de4a449105a5f7bf61d0
+Result: Success; GitHub displayed 1m 49s.
+After removing the controlled Phase 4 scan step, coverage, build, Playwright,
+repository scanning, progression and report upload passed. Artifact 15327452078.
+These public job states were verified directly. Detailed hosted logs, report
+contents and exact hosted test counts required sign-in. Local reports supply
+the exact CVEs, counts and coverage numbers recorded earlier in this file.
+No Phase 5 hosted CD or production run was executed for this unmerged branch.
