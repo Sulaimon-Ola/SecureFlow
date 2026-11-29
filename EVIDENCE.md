@@ -160,3 +160,29 @@ Durations for individual steps are differences between GitHub's public timestamp
 | E43 | [Recovery](scripts/verify-recovery.mjs) | A disposable API stop was detected by readiness in 1.909 s and by scrape state in 1.919 s. Successful traffic returned 4.031 s after stop invocation. One trial. |
 | E44 | [Hosted KPI evaluation](docs/kpi-evaluation.md) | Median build step 1 s (n=3). Verified staging 2/2 attempts. Median merge-to-staging lead time 138.5 s (n=2). No comparable manual baseline. |
 | E45 | [Automated tests and security](docs/evidence/phase-6.txt) | 29 Vitest tests and seven Playwright tests passed. Both workspaces met thresholds. Application scans had zero HIGH/CRITICAL. Supplementary monitor scans identified two HIGH Prometheus entries and fifteen HIGH Grafana entries, both with zero CRITICAL. |
+
+## Phase 6 pre-merge hosted verification
+
+GitHub reported [PR #4](https://github.com/Sulaimon-Ola/SecureFlow/pull/4) as **open** on 30 November 2026 (Africa/Lagos). Local and remote `main` both pointed to `f654f26220b39d043156ff3d0a1aa37655e0f19a` after a fast-forward-only synchronization. The working tree was clean before this evidence update. The PR head was `5e4a1069e51bfc4a2ce7ecfec9bd1f170ddff77f`. GitHub's `refs/pull/4/merge` points to a temporary test merge and is separate from `main`.
+
+[PR CI #46306758526](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46306758526) passed in **83 s** and published `quality-reports` (artifact ID `15328575791`). The [job page](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46306758526/job/141483775097) shows lint, PostgreSQL migrations, tests and coverage gates, build, Playwright and the Trivy repository gate all passed. Public step timestamps give 3 s for tests and coverage, 5 s for Playwright and 5 s for the repository scan.
+
+The [staging workflow history](https://github.com/Sulaimon-Ola/SecureFlow/actions/workflows/cd-staging.yml) still listed the two prior runs. Phase 6 main CI, GHCR digests, image gate and hosted staging verification remain pending the merge. The optional lab monitoring image findings remain unresolved (two HIGH entries in Prometheus and fifteen HIGH entries in Grafana). The [production workflow](https://github.com/Sulaimon-Ola/SecureFlow/actions/workflows/cd-production.yml) showed zero runs and contains no deployment step.
+
+## Phase 6 final hosted verification
+
+[PR #4](https://github.com/Sulaimon-Ola/SecureFlow/pull/4) merged into `main` at `08187739e7e7935d4c0e7de798277cad51d10c95`. Local `main` was fast-forwarded to the same SHA. The pre-merge evidence above was preserved.
+
+| Hosted run | Verified result |
+| --- | --- |
+| [Main CI #46324235336](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46324235336) | Passed in **86 s**. Lint, PostgreSQL migrations, tests and workspace coverage, build, Playwright, and the Trivy repository gate all passed. The public job timestamps give 3 s for tests and coverage, 7 s for Playwright, and 5 s for the repository scan. Artifact `quality-reports`, ID `15335232720`. |
+| [CD Staging #46324366176](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46324366176) | Triggered automatically by workflow completion for the same SHA and passed in **81 s**. Originating CI verification passed. Image build and publication took 31 s, the Trivy HIGH/CRITICAL gate for both exact digests took 8 s and completed before deployment, and deployment with migration, readiness and smoke checks took 27 s. Candidate recording, disposable cleanup and upload passed. Artifact `staging-evidence-1`, ID `15334879611`. |
+
+| GHCR image | Independently verified manifest digest |
+| --- | --- |
+| `ghcr.io/sulaimon-ola/secureflow-api` | `sha256:5f22282b6dcc5c79fa86148bcc13db6cfbd27121ccc0e2c8f29f2405680a790a` |
+| `ghcr.io/sulaimon-ola/secureflow-web` | `sha256:e982d5bb02f0091295950472e6c8bc4d42268ed5d94b73a99737f93569a06e99` |
+
+Both retrieved manifests matched their hashes and both image revision labels matched the merge SHA. Independent Trivy rescans of these exact GHCR references returned zero HIGH and zero CRITICAL findings. Scope is the application images. The optional lab monitoring images still have two HIGH Prometheus entries and fifteen HIGH Grafana entries. Public job pages confirmed step outcomes and artifact IDs. Signed-out artifact downloads returned HTTP 404, so detailed hosted report contents were unavailable.
+
+Phase 6 hosted verification is complete. The [production workflow](https://github.com/Sulaimon-Ola/SecureFlow/actions/workflows/cd-production.yml) showed zero runs and has no deployment step.
