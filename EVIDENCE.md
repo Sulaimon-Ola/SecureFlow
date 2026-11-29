@@ -10,7 +10,7 @@ Phases 1 and 2 are complete locally. Phase 3 CI is merged and verified on GitHub
 | E04 | Version control, branching, separate CI and CD, triggers and gates | Delivery, Figure 2 | [Delivery Mermaid source](docs/diagrams/02-delivery.mmd), [parse results](docs/evidence/phase-1.txt). [Phase 3 merge and ruleset verification](#phase-3-merge-verification). Continuous delivery remains pending. |
 | E05 | Containerization and multiple environments | Delivery, environment verification | [Phase 4 verification](#phase-4-containerization-and-delivery). Local and hosted staging checks passed. [Hosted merge, registry and staging evidence](#phase-4-hosted-delivery-verification). Production approval remains unexercised. |
 | E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally and through [hosted CI](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132). Trivy and automated browser checks are recorded in [Phase 5](#phase-5-automated-testing-and-devsecops). |
-| E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). Dashboards, baseline and measured results pending Phase 6. |
+| E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). [Phase 6 local measurements and hosted KPI evaluation](#phase-6-observability-and-kpi-evaluation). Comparable manual baseline unavailable. |
 | E08 | Reproducible verification and execution evidence | Verification and limitations | [Setup commands](README.md#phase-1-verification) and local transcripts for [Phase 1](docs/evidence/phase-1.txt) and [Phase 2](docs/evidence/phase-2.txt). Full-system rerun pending Phase 7. |
 
 Figure numbers and report sections are reference labels for the eventual academic report. Keep implementation instructions and raw evidence here and cite only the relevant figures and results in the 10-page main report.
@@ -131,4 +131,32 @@ The rebuilt images also passed disposable Compose staging. PostgreSQL applied an
 | E33 | [Controlled GitHub failure](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592), Figure 7 | Playwright and the repository scan passed. Scanning the unchanged Phase 4 API digest failed, the next step was skipped, and the reports were uploaded. [Screenshot](docs/evidence/screenshots/phase-5-security-failure.png) |
 | E34 | [GitHub recovery](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264), Figure 8 | Removing the demonstration scan allowed the job and progression step to pass. Playwright, the repository gate and artifact upload passed. [Screenshot](docs/evidence/screenshots/phase-5-security-recovery.png) |
 
-Both hosted runs used the isolated evidence branch. Exact hosted counts and report contents required sign-in. GitHub denied PR creation through the CLI. Use the [feature branch compare page](https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-5-devsecops?expand=1) to open the PR. PR CI and a hosted Phase 5 staging deployment remain pending.
+The two demonstration runs above used the isolated evidence branch. The merged PR and main-branch delivery are recorded below.
+
+### Phase 5 merge and hosted delivery
+
+| ID | Check | Verified result |
+| --- | --- | --- |
+| E35 | Merged PR and synchronized checkout | [PR #3](https://github.com/Sulaimon-Ola/SecureFlow/pull/3) merged at `f654f26220b39d043156ff3d0a1aa37655e0f19a` on 29 November 2026. The [PR CI run](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304572077) passed. Local `main` fast-forwarded to the merge SHA and was clean before this evidence edit. |
+| E36 | Main CI, browser suite and repository gate | [CI #46304861101](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304861101) passed in **79 s**. The [job](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304861101/job/141477774752) shows successful lint, migrations, tests, workspace coverage gates, build, Playwright and Trivy. The exact merged suite defines seven tests with no skips, filters or retries, and the full Playwright command succeeded. Step timestamps show 4 s for Playwright and 6 s for the repository scan. Artifact `quality-reports` has ID `15327253799`. |
+| E37 | Automatic CD and image scan gate | [CD Staging #46304993746](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304993746) was triggered via `workflow_run` for the merge SHA and passed in **93 s**. Its [job](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304993746/job/141478187756) verified originating CI and built and published in 32 s. The fail-closed scan step cleared both published digests for HIGH and CRITICAL findings, including unfixed findings, from 20:11:23 to 20:11:32 UTC. Deployment started after the scan completed. |
+| E38 | Staging migration, readiness and smoke | The deploy step succeeded in 27 s (20:11:32–20:11:59 UTC). The committed script requires successful PostgreSQL migration and service readiness before it checks the SPA, persisted checkout, stock decrement and disabled administration. Candidate recording, cleanup and artifact upload all passed. Artifact `staging-evidence-1` has ID `15327448592`. |
+| E39 | Independent digest and scan verification | Anonymous GHCR requests resolved the SHA-tagged manifests. Fetching each manifest by digest and hashing its bytes matched the registry digest, and both image config revision labels matched the merge SHA. Local Trivy 0.76.2 scans of the merged repository and the two exact GHCR digests each returned **0 HIGH and 0 CRITICAL**. Repository scan started at 20:10:14 UTC, API at 20:11:23 UTC and web at 20:11:27 UTC. The local Trivy database reported an update at 19:07:16 UTC. |
+| E40 | Production remains disabled | The [production workflow history](https://github.com/Sulaimon-Ola/SecureFlow/actions/workflows/cd-production.yml) showed zero runs. The manual workflow contains candidate verification and an opt-in approval rehearsal only. It has no production deployment step. |
+
+| Published GHCR image | Verified manifest digest |
+| --- | --- |
+| `ghcr.io/sulaimon-ola/secureflow-api` | `sha256:17f507f114ac62c3f19da8c49f6ccad7b5fb04c84f89e0246f488bb48de09e1c` |
+| `ghcr.io/sulaimon-ola/secureflow-web` | `sha256:f5568912c6f3102b93f232f387ae8480bf6ff5f7ff25713e8ebbecd86ebd4371` |
+
+Durations for individual steps are differences between GitHub's public timestamps, which have one-second resolution. Both artifacts were listed publicly, but signed-out download requests returned 404 and the GitHub API was blocked. Hosted conclusions, step order and artifact names came from the public run and job pages. Individual hosted Playwright results and detailed scanner reports were not downloaded. Phase 5 is complete for merged testing and DevSecOps gates and hosted ephemeral staging.
+
+## Phase 6 observability and KPI evaluation
+
+| ID | Evidence | Verified result |
+| --- | --- | --- |
+| E41 | [Prometheus target](docs/evidence/screenshots/phase-6-prometheus.png) and [Grafana dashboard](docs/evidence/screenshots/phase-6-grafana.png) | One healthy scrape target. Grafana automatically loaded the data source and six panels. Its data source API executed PromQL. The API exporter had no published port. |
+| E42 | [Workload](scripts/performance-workload.mjs) and [transcript](docs/evidence/phase-6.txt) | 900/900 HTTP 200, 30.03 responses/s, 1.82 ms p50, 4.55 ms p95, and zero 5xx or transport errors. Prometheus recorded 1,200 additional successful catalogue requests including warm-up. |
+| E43 | [Recovery](scripts/verify-recovery.mjs) | A disposable API stop was detected by readiness in 1.909 s and by scrape state in 1.919 s. Successful traffic returned 4.031 s after stop invocation. One trial. |
+| E44 | [Hosted KPI evaluation](docs/kpi-evaluation.md) | Median build step 1 s (n=3). Verified staging 2/2 attempts. Median merge-to-staging lead time 138.5 s (n=2). No comparable manual baseline. |
+| E45 | [Automated tests and security](docs/evidence/phase-6.txt) | 29 Vitest tests and seven Playwright tests passed. Both workspaces met thresholds. Application scans had zero HIGH/CRITICAL. Supplementary monitor scans identified two HIGH Prometheus entries and fifteen HIGH Grafana entries, both with zero CRITICAL. |

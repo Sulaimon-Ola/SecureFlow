@@ -93,3 +93,7 @@ See the [container guide](docs/containerization.md) to build and run separate lo
 ## Browser tests and security gates
 
 The [testing strategy](docs/testing-strategy.md) explains how to run Playwright against a disposable PostgreSQL database. The [DevSecOps policy](docs/devsecops.md) covers Trivy reports, failure handling, and exact-digest staging checks.
+
+## Monitoring and KPI evaluation
+
+The [observability guide](docs/observability.md) starts the optional Prometheus and Grafana overlay and documents the workload and recovery commands. The [KPI evaluation](docs/kpi-evaluation.md) records hosted delivery measurements and the limits of the local performance experiment.
