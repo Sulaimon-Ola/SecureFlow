@@ -1,0 +1,65 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: secureflow
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin_password
+    secrets: [db_admin_password, db_password]
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deploy/init-database.sh:/docker-entrypoint-initdb.d/init-database.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "secureflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [database]
+  migrate:
+    image: ${API_IMAGE:-secureflow-api:local}
+    command: ["node", "apps/api/migrate.js"]
+    environment: &database-env
+      DATABASE_PASSWORD_FILE: /run/secrets/db_password
+      DATABASE_HOST: db
+    secrets: [db_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [database]
+  api:
+    image: ${API_IMAGE:-secureflow-api:local}
+    environment: *database-env
+    secrets: [db_password]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [application, database]
+  web:
+    image: ${WEB_IMAGE:-secureflow-web:local}
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [application]
+
+secrets:
+  db_admin_password:
+    file: ${DB_ADMIN_PASSWORD_FILE:?Set DB_ADMIN_PASSWORD_FILE to a readable secret file}
+  db_password:
+    file: ${DB_PASSWORD_FILE:?Set DB_PASSWORD_FILE to a readable secret file}
+volumes:
+  database:
+networks:
+  application:
+  database:
+    internal: true

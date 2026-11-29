@@ -1,0 +1,16 @@
+name: secureflow-local
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+  api:
+    environment:
+      NODE_ENV: development
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:8088:8080"

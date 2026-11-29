@@ -85,3 +85,7 @@ The local token is held in memory in the admin page. Phase 2 has no user account
 ## Contribute and verify changes
 
 Use a short-lived branch and open a pull request against `main`. The CI workflow lints, migrates a PostgreSQL database, runs the tests with coverage gates, and builds the application. See the [Git and CI workflow](docs/ci-workflow.md) for triggers, review steps, quality artifacts and branch protection instructions.
+
+## Containers and delivery
+
+See the [container guide](docs/containerization.md) to build and run separate local and staging Compose projects. The [delivery strategy](docs/delivery-strategy.md) describes how successful main CI runs qualify immutable staging candidates, how to verify a rollback, and how to review a production candidate with deployment disabled.

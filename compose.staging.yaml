@@ -1,0 +1,10 @@
+name: secureflow-staging
+services:
+  migrate:
+    image: ${API_IMAGE:?Set the staging API image to a verified digest}
+  api:
+    image: ${API_IMAGE:?Set the staging API image to a verified digest}
+  web:
+    image: ${WEB_IMAGE:?Set the staging web image to a verified digest}
+    ports:
+      - "127.0.0.1:8089:8080"

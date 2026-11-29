@@ -1,0 +1,76 @@
+name: Production promotion verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_run:
+        description: Successful CD Staging run ID
+        required: true
+        type: string
+      api_image:
+        description: Exact verified API image with sha256 digest
+        required: true
+        type: string
+      web_image:
+        description: Exact verified web image with sha256 digest
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  candidate:
+    name: Verify staging candidate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STAGING_RUN: ${{ inputs.staging_run }}
+      API_IMAGE: ${{ inputs.api_image }}
+      WEB_IMAGE: ${{ inputs.web_image }}
+    steps:
+      - name: Validate immutable candidate and staging provenance
+        shell: bash
+        run: |
+          [[ "$STAGING_RUN" =~ ^[1-9][0-9]*$ ]]
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for app in api web; do
+            variable="${app^^}_IMAGE"
+            ref="${!variable}"
+            [[ "$ref" == "$prefix-$app@"* ]]
+            [[ "${ref#*@}" =~ ^sha256:[a-f0-9]{64}$ ]]
+          done
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$STAGING_RUN")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .path == ".github/workflows/cd-staging.yml" and .event == "workflow_run" and
+            .head_branch == "main" and .repository.full_name == $repo and
+            .status == "completed" and .conclusion == "success"
+          ' <<< "$run" > /dev/null
+          attempt=$(jq -er '.run_attempt | tostring' <<< "$run")
+          evidence=$(mktemp -d)
+          gh run download "$STAGING_RUN" --repo "$GITHUB_REPOSITORY" --name "staging-evidence-$attempt" --dir "$evidence"
+          candidate="$evidence/staging-candidate.json"
+          jq -e --arg id "$STAGING_RUN" --arg attempt "$attempt" --arg api "$API_IMAGE" --arg web "$WEB_IMAGE" '
+            .staging_run == $id and .attempt == $attempt and .api == $api and .web == $web and
+            (.sha | test("^[a-f0-9]{40}$")) and (.ci_run | test("^[1-9][0-9]*$"))
+          ' "$candidate" > /dev/null
+          ci=$(jq -r '.ci_run' "$candidate")
+          sha=$(jq -r '.sha' "$candidate")
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ci" |
+            jq -e --arg sha "$sha" --arg repo "$GITHUB_REPOSITORY" '
+              .path == ".github/workflows/ci.yml" and .event == "push" and .conclusion == "success" and
+              .head_sha == $sha and .head_branch == "main" and
+              .repository.full_name == $repo and .head_repository.full_name == $repo
+            ' > /dev/null
+
+  approval:
+    name: Production approval rehearsal
+    needs: candidate
+    if: vars.SECUREFLOW_PRODUCTION_APPROVAL_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - run: echo 'Approval rehearsal only. Production deployment is disabled.'
