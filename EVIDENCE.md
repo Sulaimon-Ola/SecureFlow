@@ -55,3 +55,21 @@ CHROMIUM_PATH=/usr/bin/chromium node "$browser_tools/browser-smoke.mjs"
 ```
 
 The default target is `http://localhost:4173`. Set `SMOKE_URL` to override it. If using Playwright-managed Chromium, install it with `"$browser_tools/node_modules/.bin/playwright" install chromium` and omit `CHROMIUM_PATH`.
+
+## Phase 3 CI evidence
+
+| ID | Report reference | Observed result |
+| --- | --- | --- |
+| E09 | Delivery pipeline and review | [CI workflow](.github/workflows/ci.yml) and [branching and verification procedure](docs/ci-workflow.md). Actionlint passed locally. |
+| E10 | Quality gate and build results | [Local Phase 3 transcript](docs/evidence/phase-3.txt). PostgreSQL 17 health check and migration rerun passed. 23 tests passed with and without coverage. Workflow build command took 866 ms locally. |
+| E11 | Coverage gate demonstration | [Local negative and positive results](docs/evidence/phase-3.txt). Each workspace independently failed with its branch coverage threshold temporarily set to 100%. The regular thresholds passed. |
+| E12 | Review and branch protection | GitHub CLI authentication was rejected and the environment proxy denied access to `api.github.com`. The protection and ruleset endpoints could not be read. Protection remains unverified. [Admin configuration procedure](docs/ci-workflow.md#main-branch-protection) |
+
+Phase 3 local coverage matches Phase 2. The build duration is one observation from the local Cloud shell. Deployment KPIs remain pending.
+
+| ID | Report reference | Hosted observation |
+| --- | --- | --- |
+| E13 | Quality gate, Figure 3 | [Controlled failure](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297493441) at `9ae0ba1`. **Quality gates** failed at testing, skipped the build and uploaded reports. [Screenshot](docs/evidence/screenshots/phase-3-ci-failure.png) |
+| E14 | Quality gate recovery, Figure 4 | [Corrected run](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297593806) at `bfa09ff`. **Quality gates** passed and uploaded reports. GitHub recorded 38 s total and public step timestamps give 1 s for the build step at one-second resolution. [Screenshot](docs/evidence/screenshots/phase-3-ci-recovery.png) |
+
+Both hosted runs were on the isolated demonstration branch. The [feature branch compare page](https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-3-ci?expand=1) is available, but opening a PR through `gh pr create` failed at the blocked GitHub GraphQL endpoint. The ordinary PR-triggered check and repository protection remain pending. The recovery run verifies that hosted coverage gates passed. The exact hosted coverage and test counts require signed-in access to the reports. See the [Phase 3 transcript](docs/evidence/phase-3.txt) for timestamps and access errors.
