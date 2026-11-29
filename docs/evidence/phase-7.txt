@@ -1,0 +1,524 @@
+SecureFlow Phase 7 verification (raw timestamps UTC)
+Initial checkout: main tracked origin/main, HEAD 08187739e7e7935d4c0e7de798277cad51d10c95.
+Only EVIDENCE.md was modified. git fetch origin verified the base.
+git switch -c feature/phase-7-final-verification
+Phase 6 evidence preserved in commit 39760e9.
+
+Clean setup and test run
+Disposable postgres:17-alpine service on loopback 55434, with separate integration and browser databases. Created secureflow_e2e before loading the application. The registry, test database container, local Compose and staged monitoring stack were disposable.
+Workload runner: Debian 13 x86_64, 5 visible Intel Xeon Platinum 8573C CPUs, 35,743,748,096 Docker-visible RAM bytes.
++ set -o pipefail
++ node -v
+v24.22.3
++ npm -v
+11.19.1
++ chromium --version
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
++ npm ci --no-audit --no-fund
+
+added 335 packages in 4s
++ npm ls -w @secureflow/api -w @secureflow/web --depth=0
+secureflow@0.1.0 /workspace/SecureFlow
+├─┬ @secureflow/api@0.1.0 -> ./apps/api
+│ ├── @prometheus-io/client@0.16.1
+│ ├── cors@2.8.6
+│ ├── express@5.3.0
+│ ├── helmet@8.3.0
+│ ├── pg@8.23.1
+│ └── zod@4.6.7
+└─┬ @secureflow/web@0.1.0 -> ./apps/web
+  ├── react-dom@19.3.1
+  ├── react-router-dom@7.18.7
+  └── react@19.3.1
+
++ npm run lint
+
+> secureflow@0.1.0 lint
+> eslint .
+
++ npm test
+
+> secureflow@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  23:47:43
+   Duration  2.72s (environment 36%, tests 32%, import 22%, transform 10%, worker 1%)
+
+    Isolate  5 workers spawned · ~453ms startup each (spawn + environment, per file)
+             at least ~302ms faster with isolate: false — reuses workers across files instead of one per file
+
++ npm run coverage
+
+> secureflow@0.1.0 coverage
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+      Coverage enabled with v8
+
+
+ Test Files  5 passed (5)
+      Tests  29 passed (29)
+   Start at  23:47:47
+   Duration  2.87s (tests 39%, environment 28%, import 25%, transform 4%, worker 3%)
+
+    Isolate  5 workers spawned · ~425ms startup each (spawn + environment, per file)
+             at least ~283ms faster with isolate: false — reuses workers across files instead of one per file
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |   93.66 |    91.95 |      95 |   94.28 |
+ api            |       0 |        0 |       0 |       0 |
+  migrate.js    |       0 |      100 |     100 |       0 | 5-9
+  server.js     |       0 |        0 |       0 |       0 | 6-17
+ api/src        |   98.97 |      100 |     100 |   98.86 |
+  migrations.js |    91.3 |      100 |     100 |      90 | 23-24
+ web/src        |   97.35 |    89.61 |   98.27 |   99.19 |
+  App.jsx       |     100 |       75 |     100 |     100 | 14,39
+  api.js        |   91.66 |     90.9 |      75 |     100 | 12,18
+  main.jsx      |       0 |      100 |     100 |       0 | 7
+  resources.jsx |     100 |    84.61 |     100 |     100 | 10-11
+  shop.jsx      |   97.82 |     87.5 |     100 |     100 | 10,70
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.66% ( 340/363 )
+Branches     : 91.95% ( 160/174 )
+Functions    : 95% ( 95/100 )
+Lines        : 94.28% ( 297/315 )
+================================================================================
++ npm run build
+
+> secureflow@0.1.0 build
+> npm run build -w @secureflow/web && npm run build -w @secureflow/api
+
+
+> @secureflow/web@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-CNbJRKHR.css    1.19 kB │ gzip:  0.63 kB
+dist/assets/index-DnwCbeIt.js   266.53 kB │ gzip: 84.55 kB
+
+✓ built in 172ms
+
+> @secureflow/api@0.1.0 build
+> node --check server.js && node --check migrate.js
+
++ npm run test:e2e
+
+> secureflow@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:15505) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:15535) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:15560) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/storefront.spec.mjs:22:1 › loads the catalogue and renders product details (845ms)
+  ✓  2 e2e/storefront.spec.mjs:31:1 › authorized administrator creates and edits a product (1.0s)
+  ✓  3 e2e/storefront.spec.mjs:48:1 › checks out, reloads confirmation and observes inventory decrement (912ms)
+  ✓  4 e2e/storefront.spec.mjs:67:1 › rejects invalid checkout without changing inventory (46ms)
+  ✓  5 e2e/storefront.spec.mjs:77:1 › blocks unavailable products in the browser and at the API (479ms)
+  ✓  6 e2e/storefront.spec.mjs:88:1 › rejects unauthenticated administration and displays token failure (726ms)
+  ✓  7 e2e/storefront.spec.mjs:107:1 › catalogue and cart remain usable in a narrow viewport (609ms)
+
+  7 passed (7.7s)
++ /tmp/secureflow-ci-bin/actionlint -color=false -shellcheck= .github/workflows/cd-production.yml .github/workflows/cd-staging.yml .github/workflows/ci.yml
+
+Workspace coverage from coverage/coverage-summary.json
+API lines 91.10% (174/191), statements 91.04% (193/212), functions 90.48% (38/42), branches 93.81% (91/97).
+Web lines 99.19% (123/124), statements 97.35% (147/151), functions 98.28% (57/58), branches 89.61% (69/77).
+
+Docker, Trivy and staging verification
+Built API and web Dockerfiles with docker buildx build --load --pull and trusted build-only npm CA; pushed to disposable registry 127.0.0.1:55000 for digest selection.
+Started local Compose with compose.yaml + compose.local.yaml, and ephemeral staging with compose.yaml + compose.staging.yaml + compose.monitoring.yaml.
+Ran the pinned security-scan.sh gate on the repository and both exact app digests. The command exits nonzero on findings or scanner failure. All three app scans exited 0. The monitor scans used the Docker engine and the same HIGH/CRITICAL and unfixed policy.
+Scanner 0.76.2; DB updated 2026-11-29T19:07:16.832978601Z; scan 2026-11-29T23:48:42Z; target .; scanner exit 0
+Scanner 0.76.2; DB updated 2026-11-29T19:07:16.832978601Z; scan 2026-11-29T23:48:43Z; target localhost:55000/secureflow-api@sha256:8b343e92363833639687c0ec46a5fff08cb90ac03a814774034a76b885cc7bcd; scanner exit 0
+Scanner 0.76.2; DB updated 2026-11-29T19:07:16.832978601Z; scan 2026-11-29T23:48:44Z; target localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e; scanner exit 0
+2026-11-29T23:50:25Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T23:50:25Z	INFO	Number of language-specific files	num=2
+2026-11-29T23:50:25Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-29T23:50:25Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 exit=1
+{"high":2,"critical":0,"unique":1}
+2026-11-29T23:50:25Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T23:50:25Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T23:50:25Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=29
+2026-11-29T23:50:25Z	INFO	Number of language-specific files	num=16
+2026-11-29T23:50:25Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-29T23:50:26Z	INFO	[node-pkg] Detecting vulnerabilities...
+2026-11-29T23:50:26Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+grafana/grafana@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101 exit=1
+{"high":15,"critical":0,"unique":7}
+ Network secureflow-phase7-local_database  Creating
+ Network secureflow-phase7-local_database  Created
+ Network secureflow-phase7-local_application  Creating
+ Network secureflow-phase7-local_application  Created
+ Volume secureflow-phase7-local_database  Creating
+ Volume secureflow-phase7-local_database  Created
+ Container secureflow-phase7-local-db-1  Creating
+ Container secureflow-phase7-local-db-1  Created
+ Container secureflow-phase7-local-migrate-1  Creating
+ Container secureflow-phase7-local-migrate-1  Created
+ Container secureflow-phase7-local-api-1  Creating
+ Container secureflow-phase7-local-api-1  Created
+ Container secureflow-phase7-local-web-1  Creating
+ Container secureflow-phase7-local-web-1  Created
+ Container secureflow-phase7-local-db-1  Starting
+ Container secureflow-phase7-local-db-1  Started
+ Container secureflow-phase7-local-db-1  Waiting
+ Container secureflow-phase7-local-db-1  Healthy
+ Container secureflow-phase7-local-migrate-1  Starting
+ Container secureflow-phase7-local-migrate-1  Started
+ Container secureflow-phase7-local-migrate-1  Waiting
+ Container secureflow-phase7-local-migrate-1  Exited
+ Container secureflow-phase7-local-api-1  Starting
+ Container secureflow-phase7-local-api-1  Started
+ Container secureflow-phase7-local-api-1  Waiting
+ Container secureflow-phase7-local-api-1  Healthy
+ Container secureflow-phase7-local-web-1  Starting
+ Container secureflow-phase7-local-web-1  Started
+ Container secureflow-phase7-local-db-1  Waiting
+ Container secureflow-phase7-local-migrate-1  Waiting
+ Container secureflow-phase7-local-api-1  Waiting
+ Container secureflow-phase7-local-web-1  Waiting
+ Container secureflow-phase7-local-db-1  Healthy
+ Container secureflow-phase7-local-migrate-1  Exited
+ Container secureflow-phase7-local-api-1  Healthy
+ Container secureflow-phase7-local-web-1  Healthy
+NAME                                IMAGE                                                                                        COMMAND                  SERVICE   CREATED          STATUS                      PORTS
+secureflow-phase7-local-api-1       secureflow-api:local                                                                         "node apps/api/serve…"   api       16 seconds ago   Up 11 seconds (healthy)     3000/tcp
+secureflow-phase7-local-db-1        postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73   "docker-entrypoint.s…"   db        21 seconds ago   Up 15 seconds (healthy)     5432/tcp
+secureflow-phase7-local-migrate-1   secureflow-api:local                                                                         "node apps/api/migra…"   migrate   18 seconds ago   Exited (0) 11 seconds ago
+secureflow-phase7-local-web-1       secureflow-web:local                                                                         "nginx -g 'daemon of…"   web       16 seconds ago   Up 5 seconds (healthy)      80/tcp, 127.0.0.1:8088->8080/tcp
+migrate-1  | Applied: 001_catalog_orders.sql
+Database schema is up to date
+PASS local readiness and authorized product creation
+API_IMAGE=localhost:55000/secureflow-api@sha256:8b343e92363833639687c0ec46a5fff08cb90ac03a814774034a76b885cc7bcd
+WEB_IMAGE=localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e
+2026-11-29T23:48:42Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T23:48:43Z	INFO	[npm] Run "npm install" to collect the license information of packages	dir="node_modules"
+2026-11-29T23:48:43Z	INFO	Number of language-specific files	num=1
+2026-11-29T23:48:43Z	INFO	[npm] Detecting vulnerabilities...
+Trivy fs scan of .: 0 HIGH/CRITICAL finding(s)
+2026-11-29T23:48:43Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T23:48:43Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T23:48:43Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=19
+2026-11-29T23:48:43Z	INFO	Number of language-specific files	num=1
+2026-11-29T23:48:43Z	INFO	[node-pkg] Detecting vulnerabilities...
+2026-11-29T23:48:43Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+Trivy image scan of localhost:55000/secureflow-api@sha256:8b343e92363833639687c0ec46a5fff08cb90ac03a814774034a76b885cc7bcd: 0 HIGH/CRITICAL finding(s)
+2026-11-29T23:48:44Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T23:48:44Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T23:48:44Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=21
+2026-11-29T23:48:44Z	INFO	Number of language-specific files	num=0
+2026-11-29T23:48:44Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+Trivy image scan of localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e: 0 HIGH/CRITICAL finding(s)
+ api Skipped - Image is already being pulled by migrate
+ migrate Pulling
+ grafana Pulling
+ prometheus Pulling
+ web Pulling
+ db Pulling
+ web Pulled
+ migrate Pulled
+ grafana Pulled
+ db Pulled
+ prometheus Pulled
+ Network secureflow-observe_application  Creating
+ Network secureflow-observe_application  Created
+ Network secureflow-observe_database  Creating
+ Network secureflow-observe_database  Created
+ Network secureflow-observe_monitoring  Creating
+ Network secureflow-observe_monitoring  Created
+ Volume secureflow-observe_prometheus  Creating
+ Volume secureflow-observe_prometheus  Created
+ Volume secureflow-observe_grafana  Creating
+ Volume secureflow-observe_grafana  Created
+ Volume secureflow-observe_database  Creating
+ Volume secureflow-observe_database  Created
+ Container secureflow-observe-grafana-1  Creating
+ Container secureflow-observe-prometheus-1  Creating
+ Container secureflow-observe-db-1  Creating
+ Container secureflow-observe-prometheus-1  Created
+ Container secureflow-observe-db-1  Created
+ Container secureflow-observe-migrate-1  Creating
+ Container secureflow-observe-migrate-1  Created
+ Container secureflow-observe-api-1  Creating
+ Container secureflow-observe-api-1  Created
+ Container secureflow-observe-web-1  Creating
+ Container secureflow-observe-web-1  Created
+ Container secureflow-observe-grafana-1  Created
+ Container secureflow-observe-prometheus-1  Starting
+ Container secureflow-observe-db-1  Starting
+ Container secureflow-observe-grafana-1  Starting
+ Container secureflow-observe-grafana-1  Started
+ Container secureflow-observe-db-1  Started
+ Container secureflow-observe-db-1  Waiting
+ Container secureflow-observe-prometheus-1  Started
+ Container secureflow-observe-db-1  Healthy
+ Container secureflow-observe-migrate-1  Starting
+ Container secureflow-observe-migrate-1  Started
+ Container secureflow-observe-migrate-1  Waiting
+ Container secureflow-observe-migrate-1  Exited
+ Container secureflow-observe-api-1  Starting
+ Container secureflow-observe-api-1  Started
+ Container secureflow-observe-api-1  Waiting
+ Container secureflow-observe-api-1  Healthy
+ Container secureflow-observe-web-1  Starting
+ Container secureflow-observe-web-1  Started
+ Container secureflow-observe-grafana-1  Waiting
+ Container secureflow-observe-web-1  Waiting
+ Container secureflow-observe-db-1  Waiting
+ Container secureflow-observe-migrate-1  Waiting
+ Container secureflow-observe-api-1  Waiting
+ Container secureflow-observe-prometheus-1  Waiting
+ Container secureflow-observe-grafana-1  Healthy
+ Container secureflow-observe-prometheus-1  Healthy
+ Container secureflow-observe-migrate-1  Exited
+ Container secureflow-observe-api-1  Healthy
+ Container secureflow-observe-db-1  Healthy
+ Container secureflow-observe-web-1  Healthy
+NAME                              IMAGE                                                                                                    COMMAND                  SERVICE      CREATED          STATUS                      PORTS
+secureflow-observe-api-1          localhost:55000/secureflow-api@sha256:8b343e92363833639687c0ec46a5fff08cb90ac03a814774034a76b885cc7bcd   "node apps/api/serve…"   api          36 seconds ago   Up 11 seconds (healthy)     3000/tcp
+secureflow-observe-db-1           postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73               "docker-entrypoint.s…"   db           42 seconds ago   Up 18 seconds (healthy)     5432/tcp
+secureflow-observe-grafana-1      grafana/grafana@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101                  "/run.sh"                grafana      42 seconds ago   Up 18 seconds               127.0.0.1:3100->3000/tcp
+secureflow-observe-migrate-1      localhost:55000/secureflow-api@sha256:8b343e92363833639687c0ec46a5fff08cb90ac03a814774034a76b885cc7bcd   "node apps/api/migra…"   migrate      40 seconds ago   Exited (0) 11 seconds ago
+secureflow-observe-prometheus-1   prom/prometheus@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06                  "/bin/prometheus --c…"   prometheus   42 seconds ago   Up 18 seconds               127.0.0.1:9090->9090/tcp
+secureflow-observe-web-1          localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e   "nginx -g 'daemon of…"   web          33 seconds ago   Up 5 seconds (healthy)      80/tcp, 127.0.0.1:8089->8080/tcp
+migrate-1  | Applied: 001_catalog_orders.sql
+Database schema is up to date
+INSERT 0 1
+PASS: SPA fallback, readiness, product lookup, persisted order, stock decrement, and disabled administration
+/secureflow-phase7-local-db-1 db host port bindings={}
+/secureflow-phase7-local-api-1 image=secureflow-api:local user=node read_only=true host={}
+/secureflow-phase7-local-web-1 image=secureflow-web:local user=nginx read_only=true host={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8088"}]}
+/secureflow-observe-db-1 db host port bindings={}
+/secureflow-observe-api-1 image=localhost:55000/secureflow-api@sha256:8b343e92363833639687c0ec46a5fff08cb90ac03a814774034a76b885cc7bcd user=node read_only=true host={}
+/secureflow-observe-web-1 image=localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e user=nginx read_only=true host={"8080/tcp":[{"HostIp":"127.0.0.1","HostPort":"8089"}]}
+secureflow-observe_application
+secureflow-observe_database
+secureflow-observe_monitoring
+secureflow-phase7-local_application
+secureflow-phase7-local_database
+secureflow-observe_database
+secureflow-observe_grafana
+secureflow-observe_prometheus
+secureflow-phase7-local_database
+Checking /etc/prometheus/prometheus.yml
+ SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+
+{"health":"up","scrapeUrl":"http://api:9464/metrics"}
+Grafana datasource OK; panels: Request rate | HTTP 5xx rate | p95 HTTP request duration | Availability | Process resident memory | Process CPU
+[]
+{
+  "target": "http://127.0.0.1:8089/api/products",
+  "startedUtc": "2026-11-29T23:49:31.643Z",
+  "concurrency": 6,
+  "requestsPerSecond": 30,
+  "warmupSeconds": 10,
+  "measurementSeconds": 30,
+  "warmup": {
+    "requests": 300,
+    "responses": 300,
+    "statuses": {
+      "200": 300
+    },
+    "networkErrors": 0,
+    "elapsedSeconds": 9.968,
+    "responsesPerSecond": 30.1,
+    "p50Ms": 2.61,
+    "p95Ms": 5.75,
+    "serverErrors": 0,
+    "http5xxPercent": 0
+  },
+  "measurement": {
+    "requests": 900,
+    "responses": 900,
+    "statuses": {
+      "200": 900
+    },
+    "networkErrors": 0,
+    "elapsedSeconds": 29.969,
+    "responsesPerSecond": 30.03,
+    "p50Ms": 2.19,
+    "p95Ms": 5.3,
+    "serverErrors": 0,
+    "http5xxPercent": 0
+  }
+}
+[{"metric":{},"value":[1795996217.617,"1201"]}]
+[{"metric":{},"value":[1795996217.633,"1218"]}]
+[{"metric":{},"value":[1795996217.649,"0.004783725971789404"]}]
+{
+  "project": "secureflow-observe",
+  "failureInjectionUtc": "2026-11-29T23:50:17.913Z",
+  "readinessFailureUtc": "2026-11-29T23:50:19.802Z",
+  "scrapeFailureUtc": "2026-11-29T23:50:22.851Z",
+  "recoveryStartUtc": "2026-11-29T23:50:22.851Z",
+  "requestRecoveryUtc": "2026-11-29T23:50:24.959Z",
+  "scrapeRecoveryUtc": "2026-11-29T23:50:27.517Z",
+  "readinessDetectionSeconds": 1.889,
+  "scrapeDetectionSeconds": 4.938,
+  "restartToRequestRecoverySeconds": 2.108,
+  "outageToRequestRecoverySeconds": 7.046
+}
+ Container secureflow-observe-db-1  Stopping
+ Container secureflow-observe-db-1  Stopped
+true
+true
+ Container secureflow-observe-db-1  Starting
+ Container secureflow-observe-db-1  Started
+curl: (22) The requested URL returned error: 503
+{"status":"ready"}{"status":"ready"} web Pulling
+ 881fc932939e Already exists
+ 272cbe758287 Already exists
+ fbbe454312b9 Already exists
+ 96001c9779a1 Already exists
+ 85b05bfd25bc Already exists
+ e9820988621b Already exists
+ 3623869d224d Already exists
+ 83305298d0dc Pulling fs layer
+ 27c512589855 Pulling fs layer
+ 83305298d0dc Downloading [==================================================>]     565B/565B
+ 83305298d0dc Verifying Checksum
+ 83305298d0dc Download complete
+ 83305298d0dc Extracting [==================================================>]     565B/565B
+ 83305298d0dc Extracting [==================================================>]     565B/565B
+ 27c512589855 Downloading [=>                                                 ]  3.035kB/85.06kB
+ 27c512589855 Downloading [==================================================>]  85.06kB/85.06kB
+ 27c512589855 Download complete
+ 83305298d0dc Pull complete
+ 27c512589855 Extracting [===================>                               ]  32.77kB/85.06kB
+ 27c512589855 Extracting [==================================================>]  85.06kB/85.06kB
+ 27c512589855 Extracting [==================================================>]  85.06kB/85.06kB
+ 27c512589855 Pull complete
+ web Pulled
+ Container secureflow-observe-web-1  Recreate
+ Container secureflow-observe-web-1  Recreated
+ Container secureflow-observe-web-1  Starting
+ Container secureflow-observe-web-1  Started
+ Container secureflow-observe-web-1  Waiting
+ Container secureflow-observe-web-1  Healthy
+PASS: SPA fallback, readiness, product lookup, persisted order, stock decrement, and disabled administration
+PASS web-only rollback to previously verified digest; existing orders retained; smoke passed
+ Container secureflow-observe-grafana-1  Stopping
+ Container secureflow-observe-web-1  Stopping
+ Container secureflow-observe-prometheus-1  Stopping
+ Container secureflow-observe-prometheus-1  Stopped
+ Container secureflow-observe-prometheus-1  Removing
+ Container secureflow-observe-prometheus-1  Removed
+ Container secureflow-observe-web-1  Stopped
+ Container secureflow-observe-web-1  Removing
+ Container secureflow-observe-web-1  Removed
+ Container secureflow-observe-api-1  Stopping
+ Container secureflow-observe-grafana-1  Stopped
+ Container secureflow-observe-grafana-1  Removing
+ Container secureflow-observe-api-1  Stopped
+ Container secureflow-observe-api-1  Removing
+ Container secureflow-observe-api-1  Removed
+ Container secureflow-observe-migrate-1  Stopping
+ Container secureflow-observe-migrate-1  Stopped
+ Container secureflow-observe-migrate-1  Removing
+ Container secureflow-observe-migrate-1  Removed
+ Container secureflow-observe-db-1  Stopping
+ Container secureflow-observe-db-1  Stopped
+ Container secureflow-observe-db-1  Removing
+ Container secureflow-observe-db-1  Removed
+ Container secureflow-observe-grafana-1  Removed
+ Volume secureflow-observe_prometheus  Removing
+ Volume secureflow-observe_database  Removing
+ Volume secureflow-observe_grafana  Removing
+ Network secureflow-observe_application  Removing
+ Network secureflow-observe_database  Removing
+ Network secureflow-observe_monitoring  Removing
+ Volume secureflow-observe_grafana  Removed
+ Volume secureflow-observe_prometheus  Removed
+ Volume secureflow-observe_database  Removed
+ Network secureflow-observe_application  Removed
+ Network secureflow-observe_monitoring  Removed
+ Network secureflow-observe_database  Removed
+ Container secureflow-phase7-local-web-1  Stopping
+ Container secureflow-phase7-local-web-1  Stopped
+ Container secureflow-phase7-local-web-1  Removing
+ Container secureflow-phase7-local-web-1  Removed
+ Container secureflow-phase7-local-api-1  Stopping
+ Container secureflow-phase7-local-api-1  Stopped
+ Container secureflow-phase7-local-api-1  Removing
+ Container secureflow-phase7-local-api-1  Removed
+ Container secureflow-phase7-local-migrate-1  Stopping
+ Container secureflow-phase7-local-migrate-1  Stopped
+ Container secureflow-phase7-local-migrate-1  Removing
+ Container secureflow-phase7-local-migrate-1  Removed
+ Container secureflow-phase7-local-db-1  Stopping
+ Container secureflow-phase7-local-db-1  Stopped
+ Container secureflow-phase7-local-db-1  Removing
+ Container secureflow-phase7-local-db-1  Removed
+ Volume secureflow-phase7-local_database  Removing
+ Network secureflow-phase7-local_database  Removing
+ Network secureflow-phase7-local_application  Removing
+ Volume secureflow-phase7-local_database  Removed
+ Network secureflow-phase7-local_application  Removed
+ Network secureflow-phase7-local_database  Removed
+secureflow-phase7-registry
+
+Diagram verification
+Both source files parsed with Mermaid. The CLI default file navigation was blocked by managed Chromium policy. Exported both SVGs by rendering Mermaid via a loopback Playwright route in Chromium.
+
+Hosted metadata and artifact availability
+Exported 01-architecture.svg
+Exported 02-delivery.svg
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297946896 (job 141456088001) | 9ab04a3f28789aa6467ea38230bbd359df9f422c | Success | 40s | artifact 15324158832 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46302264658 (job 141469615026) | 7febcf8772473c310d7ebb81e9c715547f63642f | Success | 34s | artifact 15326990057 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304572077 (job 141476864436) | cc97ae7d0e97b64b148f83a44c74a0f922bb1d2e | Success | 1m 10s | artifact 15327681301 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46306758526 (job 141483775097) | 5e4a1069e51bfc4a2ce7ecfec9bd1f170ddff77f | Success | 1m 23s | artifact 15328575791 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297493441 (job 141454662258) | 9ae0ba14511e1781c4961e9347368a73f2106cd3 | Failure | 46s | artifact 15324264518 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297593806 (job 141454982742) | bfa09ffa30082b834149dea248a12fc9f7337988 | Success | 38s | artifact 15324493774 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592 (job 141475530278) | f969ed9daf71792aa1e3d559eab2fe0df7b1c4cf | Failure | 1m 21s | artifact 15327151832 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264 (job 141475641887) | 19babb0f9aa01f917d01de4a449105a5f7bf61d0 | Success | 1m 49s | artifact 15327452078 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132 (job 141465309075) | c010818af493c3fa352a58ce0c9eee52925b6381 | Success | 40s | artifact 15325518186 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46302822197 (job 141471371422) | 91a86161eedb142d6942815a8a449742db7e53fb | Success | 38s | artifact 15326388598 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304861101 (job 141477774752) | f654f26220b39d043156ff3d0a1aa37655e0f19a | Success | 1m 19s | artifact 15327253799 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46324235336 (job 141539192918) | 08187739e7e7935d4c0e7de798277cad51d10c95 | Success | 1m 26s | artifact 15335232720 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46302883564 (job 141471563474) | 91a86161eedb142d6942815a8a449742db7e53fb | Success | 1m 7s | artifact 15327205071 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304993746 (job 141478187756) | f654f26220b39d043156ff3d0a1aa37655e0f19a | Success | 1m 33s | artifact 15327448592 | anonymous download HTTP 404
+https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46324366176 (job 141539615845) | 08187739e7e7935d4c0e7de798277cad51d10c95 | Success | 1m 21s | artifact 15334879611 | anonymous download HTTP 404
+Build-step durations:
+ci1 2026-11-29T19:26:52Z 2026-11-29T19:26:53Z
+ci2 2026-11-29T19:47:41Z 2026-11-29T19:47:42Z
+ci3 2026-11-29T20:09:43Z 2026-11-29T20:09:44Z
+ci4 2026-11-29T23:37:04Z 2026-11-29T23:37:05Z
+Deploy step and lead time:
+cd2 2026-11-29T19:47:07+00:00 2026-11-29T19:48:31+00:00 2026-11-29T19:48:52+00:00 deploy 21 s; lead 105 s
+cd3 2026-11-29T20:09:07+00:00 2026-11-29T20:11:32+00:00 2026-11-29T20:11:59+00:00 deploy 27 s; lead 172 s
+cd4 2026-11-29T23:36:25+00:00 2026-11-29T23:38:46+00:00 2026-11-29T23:39:13+00:00 deploy 27 s; lead 168 s
+ghcr.io/sulaimon-ola/secureflow-api@sha256:17f507f114ac62c3f19da8c49f6ccad7b5fb04c84f89e0246f488bb48de09e1c | revision f654f26220b39d043156ff3d0a1aa37655e0f19a | manifest hash verified
+ghcr.io/sulaimon-ola/secureflow-api@sha256:5f22282b6dcc5c79fa86148bcc13db6cfbd27121ccc0e2c8f29f2405680a790a | revision 08187739e7e7935d4c0e7de798277cad51d10c95 | manifest hash verified
+ghcr.io/sulaimon-ola/secureflow-api@sha256:c1a8b106d53551a034ab101746f156b8e13c5d1aea5233c6fc8dcc5cf6f8b386 | revision 91a86161eedb142d6942815a8a449742db7e53fb | manifest hash verified
+ghcr.io/sulaimon-ola/secureflow-web@sha256:59bbbaaedf48d815c047f296ab113c15e519c1dafa02a4013727f644c4067572 | revision 91a86161eedb142d6942815a8a449742db7e53fb | manifest hash verified
+ghcr.io/sulaimon-ola/secureflow-web@sha256:e982d5bb02f0091295950472e6c8bc4d42268ed5d94b73a99737f93569a06e99 | revision 08187739e7e7935d4c0e7de798277cad51d10c95 | manifest hash verified
+ghcr.io/sulaimon-ola/secureflow-web@sha256:f5568912c6f3102b93f232f387ae8480bf6ff5f7ff25713e8ebbecd86ebd4371 | revision f654f26220b39d043156ff3d0a1aa37655e0f19a | manifest hash verified
+protect-main enabled
+deletion {}
+non_fast_forward {}
+pull_request {'required_reviewers': [], 'allowed_merge_methods': ['merge', 'squash', 'rebase'], 'dismissal_restriction': {'enabled': False, 'allowed_actors': []}, 'require_code_owner_review': False, 'require_last_push_approval': False, 'dismiss_stale_reviews_on_push': False, 'required_approving_review_count': 0, 'authorized_dismissal_actors_only': False, 'required_review_thread_resolution': False, 'ignore_approvals_from_contributors': False, 'require_extra_approval_for_unattributed_changes': True}
+required_status_checks {'required_status_checks': [{'context': 'Quality gates', 'integration_id': 15368}], 'do_not_enforce_on_create': False, 'strict_required_status_checks_policy': False}

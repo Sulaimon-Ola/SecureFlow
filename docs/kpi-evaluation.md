@@ -44,3 +44,7 @@ The experiment ran on a managed Linux x86-64 cloud worker with five visible AMD 
 The [recovery script](../scripts/verify-recovery.mjs) starts timing immediately before stopping the API, checks the storefront and Prometheus every 500 ms, then restarts the API and verifies readiness and a catalogue request. Prometheus samples every five seconds. Measured UTC timestamps are in the [transcript](evidence/phase-6.txt). The detection and recovery observations illustrate inputs to MTTD and MTTR. They do not estimate either mean from a population of incidents. The experiment does not exercise production, database failover, or alert notification delivery.
 
 [GitHub Actions workflow logs](https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/monitoring-workflows/using-workflow-run-logs) · [DORA delivery metrics](https://dora.dev/guides/dora-metrics-four-keys/)
+
+## Final verification supplement
+
+The [Phase 7 KPI summary](academic/KPI-SUMMARY.md) extends the hosted sample through the Phase 6 merge and includes a new clean-room workload, coverage run and recovery trial. The original Phase 6 results above remain as historical evidence.

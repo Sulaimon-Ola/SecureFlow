@@ -186,3 +186,13 @@ The [staging workflow history](https://github.com/Sulaimon-Ola/SecureFlow/action
 Both retrieved manifests matched their hashes and both image revision labels matched the merge SHA. Independent Trivy rescans of these exact GHCR references returned zero HIGH and zero CRITICAL findings. Scope is the application images. The optional lab monitoring images still have two HIGH Prometheus entries and fifteen HIGH Grafana entries. Public job pages confirmed step outcomes and artifact IDs. Signed-out artifact downloads returned HTTP 404, so detailed hosted report contents were unavailable.
 
 Phase 6 hosted verification is complete. The [production workflow](https://github.com/Sulaimon-Ola/SecureFlow/actions/workflows/cd-production.yml) showed zero runs and has no deployment step.
+
+## Phase 7 final verification and academic inventory
+
+| ID | Evidence | Result |
+| --- | --- | --- |
+| E46 | [Clean-room transcript](docs/evidence/phase-7.txt) | Pinned npm, 29 Vitest tests, seven Playwright tests, per-workspace coverage, lint and build passed. Local and ephemeral staging verified migrations, readiness and checkout. |
+| E47 | [Security and runtime evidence](docs/evidence/phase-7.txt) | Repository and both app digests cleared Trivy. Supplementary monitor scans still report two HIGH Prometheus entries and fifteen HIGH Grafana entries. The staging web-only rollback preserved existing orders. |
+| E48 | [Observability and KPI results](docs/academic/KPI-SUMMARY.md) | Live 503 metrics, histogram and counter updates, dashboard provisioning and API recovery verified. Hosted build median 1 s (n=4), staging 3/3, and merge-to-staging median 168 s (n=3). |
+| E49 | [Hosted inventory](docs/academic/HOSTED-RUNS.md) | PRs #1–#4 and their CI, main CI, staging and controlled demonstrations indexed. Six historical GHCR manifests reverified. Signed-out artifact downloads returned HTTP 404. |
+| E50 | [Academic matrix](docs/academic/EVIDENCE-MATRIX.md), [figures](docs/academic/FIGURE-REGISTER.md) and [sources](docs/academic/REFERENCE-SOURCES.md) | Supporting case study sources, diagrams, observed evidence and limitations consolidated. Production deployment remains disabled. |

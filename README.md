@@ -97,3 +97,7 @@ The [testing strategy](docs/testing-strategy.md) explains how to run Playwright 
 ## Monitoring and KPI evaluation
 
 The [observability guide](docs/observability.md) starts the optional Prometheus and Grafana overlay and documents the workload and recovery commands. The [KPI evaluation](docs/kpi-evaluation.md) records hosted delivery measurements and the limits of the local performance experiment.
+
+## Final verification and academic evidence
+
+The [Phase 7 transcript](docs/evidence/phase-7.txt) documents the clean-room application, staging, monitoring, security and recovery checks. The [academic evidence matrix](docs/academic/EVIDENCE-MATRIX.md) indexes commands, run URLs, limitations and figures for the case study.
