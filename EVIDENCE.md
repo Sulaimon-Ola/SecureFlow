@@ -112,3 +112,16 @@ The merge and CI checks are verified. Requiring at least one approving review an
 | `ghcr.io/sulaimon-ola/secureflow-web` | `sha256:59bbbaaedf48d815c047f296ab113c15e519c1dafa02a4013727f644c4067572` |
 
 Phase 4 is complete for containerization and ephemeral staging delivery. Main CI and CD Staging passed, so no corrective branch was needed. Production deployment stays disabled.
+
+## Phase 5 automated testing and DevSecOps
+
+| ID | Check | Observed result |
+| --- | --- | --- |
+| E29 | Application tests and coverage | Clean install, lint, build, actionlint and all 25 Vitest tests passed. API lines/statements/functions/branches **91.61/90.91/88.57/97.22%**. Web **99.19/97.35/98.28/89.61%**. Both workspace gates passed. [Transcript](docs/evidence/phase-5.txt) |
+| E30 | Browser automation, Figure 6 | All seven Playwright tests passed in 6.0 s locally, against the built UI, real API and PostgreSQL fixture database. The suite exercised catalog, admin create/edit, checkout, persisted order, inventory, invalid requests, unauthorized access and narrow viewport behavior. [Checkout screenshot](docs/evidence/screenshots/phase-5-checkout.png) |
+| E31 | Dependency vulnerability policy | Trivy 0.76.2 found zero HIGH/CRITICAL issues in the repository npm lockfile, including dev dependencies. The DB reported an update at 19:07:16 UTC on 29 November 2026. [Transcript](docs/evidence/phase-5.txt) |
+| E32 | Controlled failure and remediation | Both previously published Phase 4 digests had six HIGH findings. The combined gate returned nonzero and blocked the next command. Removing npm tooling from the final API filesystem and switching to pinned slim Nginx produced zero HIGH/CRITICAL findings in both rebuilt digests. A missing manifest failed closed. [Transcript and CVE list](docs/evidence/phase-5.txt) |
+
+Phase 5 applies a fail-closed repository scan in CI and exact-digest image scans before staging. Production remains disabled. See the [DevSecOps policy](docs/devsecops.md) and [testing strategy](docs/testing-strategy.md).
+
+The rebuilt images also passed disposable Compose staging. PostgreSQL applied and safely reran the migration, the storefront smoke passed, and both services ran as non-root. Deploy and smoke took 20.346 s. The test registry and staging volume were removed. [Transcript](docs/evidence/phase-5.txt)

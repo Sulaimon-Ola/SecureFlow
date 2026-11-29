@@ -89,3 +89,7 @@ Use a short-lived branch and open a pull request against `main`. The CI workflow
 ## Containers and delivery
 
 See the [container guide](docs/containerization.md) to build and run separate local and staging Compose projects. The [delivery strategy](docs/delivery-strategy.md) describes how successful main CI runs qualify immutable staging candidates, how to verify a rollback, and how to review a production candidate with deployment disabled.
+
+## Browser tests and security gates
+
+The [testing strategy](docs/testing-strategy.md) explains how to run Playwright against a disposable PostgreSQL database. The [DevSecOps policy](docs/devsecops.md) covers Trivy reports, failure handling, and exact-digest staging checks.

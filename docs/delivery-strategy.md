@@ -24,3 +24,7 @@ Use backward-compatible expand/contract migrations so the old application can ru
 - [GitHub Actions environments and approvals](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)
 - [Docker image digests](https://docs.docker.com/dhi/core-concepts/digests/)
 - [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/)
+
+## Phase 5 image security gate
+
+The staging job scans each published digest with pinned Trivy before invoking Compose. Both reports are retained for findings or scanner failures. A failure prevents deployment and candidate creation. The production verification job also checks both matching scan reports. Phase 4 candidate artifacts predate the scan gate and do not satisfy this check. [DevSecOps policy](devsecops.md)

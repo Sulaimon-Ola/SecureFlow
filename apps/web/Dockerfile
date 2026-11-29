@@ -12,7 +12,7 @@ COPY apps/web/index.html apps/web/vite.config.js ./apps/web/
 COPY apps/web/src ./apps/web/src
 RUN npm run build -w @secureflow/web
 
-FROM nginx:alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae
+FROM nginx:alpine-slim@sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc
 COPY --chown=nginx:nginx deploy/nginx.conf /etc/nginx/nginx.conf
 COPY --chown=nginx:nginx --from=build /app/apps/web/dist /usr/share/nginx/html
 USER nginx
