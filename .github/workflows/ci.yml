@@ -14,10 +14,11 @@ jobs:
   quality:
     name: Quality gates
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       DATABASE_URL: postgresql://postgres:ci-fixture@127.0.0.1:5432/secureflow_ci
       TEST_DATABASE_URL: postgresql://postgres:ci-fixture@127.0.0.1:5432/secureflow_test
+      E2E_DATABASE_URL: postgresql://postgres:ci-fixture@127.0.0.1:5432/secureflow_e2e
     services:
       postgres:
         image: postgres:17-alpine
@@ -68,6 +69,7 @@ jobs:
           await client.connect()
           try {
             await client.query('CREATE DATABASE secureflow_ci')
+            await client.query('CREATE DATABASE secureflow_e2e')
           } finally {
             await client.end()
           }
@@ -89,6 +91,24 @@ jobs:
           elapsed_ms=$(( $(date +%s%3N) - started ))
           printf 'Build wall time: %s ms\n' "$elapsed_ms" | tee -a test-results/build.txt "$GITHUB_STEP_SUMMARY"
 
+      - name: Install Chromium and runner dependencies
+        run: npx --no-install playwright install --with-deps chromium
+
+      - name: Run Playwright end-to-end checks
+        shell: bash
+        run: npm run test:e2e | tee test-results/playwright.txt
+
+      - name: Install pinned Trivy
+        shell: bash
+        run: bash scripts/install-trivy.sh "$RUNNER_TEMP/secureflow-tools"
+
+      - name: Enforce repository vulnerability policy
+        shell: bash
+        env:
+          TRIVY_BIN: ${{ runner.temp }}/secureflow-tools/trivy
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/secureflow-trivy-cache
+        run: bash scripts/security-scan.sh fs . test-results/security/repository
+
       - name: Upload quality reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -97,5 +117,6 @@ jobs:
           path: |
             test-results/
             coverage/
+            playwright-report/
           if-no-files-found: warn
           retention-days: 14

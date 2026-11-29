@@ -1,0 +1,377 @@
+SecureFlow Phase 5 verification (29 November 2026 UTC)
+Base main: 91a86161eedb142d6942815a8a449742db7e53fb.
+Phase 4 local evidence preserved in feature-branch commit bc5ce34.
+
+Verification used the loopback PostgreSQL 17 service with isolated integration
+schemas and a separate secureflow_e2e database, plus system Chromium locally.
+2026-11-29T19:58:28Z
+v24.22.3
+11.19.1
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+postgres (PostgreSQL) 17.12
+
+$ npm ci --no-audit --no-fund
+
+added 331 packages in 3s
+
+$ npm run lint
+
+> secureflow@0.1.0 lint
+> eslint .
+
+
+$ npm test
+
+> secureflow@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+
+
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+   Start at  19:58:33
+   Duration  1.77s (tests 40%, environment 33%, import 17%, transform 10%, worker 1%)
+
+
+$ npm run coverage
+
+> secureflow@0.1.0 coverage
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+      Coverage enabled with v8
+
+
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+   Start at  19:58:36
+   Duration  1.79s (tests 42%, environment 33%, import 19%, worker 4%, transform 3%)
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |   93.88 |    93.28 |   94.62 |   94.98 |
+ api            |       0 |        0 |       0 |       0 |
+  migrate.js    |       0 |      100 |     100 |       0 | 5-9
+  server.js     |       0 |        0 |       0 |       0 | 5-12
+ api/src        |   98.76 |      100 |     100 |   98.61 |
+  migrations.js |    91.3 |      100 |     100 |      90 | 23-24
+ web/src        |   97.35 |    89.61 |   98.27 |   99.19 |
+  App.jsx       |     100 |       75 |     100 |     100 | 14,39
+  api.js        |   91.66 |     90.9 |      75 |     100 | 12,18
+  main.jsx      |       0 |      100 |     100 |       0 | 7
+  resources.jsx |     100 |    84.61 |     100 |     100 | 10-11
+  shop.jsx      |   97.82 |     87.5 |     100 |     100 | 10,70
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.88% ( 307/327 )
+Branches     : 93.28% ( 139/149 )
+Functions    : 94.62% ( 88/93 )
+Lines        : 94.98% ( 265/279 )
+================================================================================
+api lines 91.61% (142/155) | statements 90.91% (160/176) | functions 88.57% (31/35) | branches 97.22% (70/72)
+web lines 99.19% (123/124) | statements 97.35% (147/151) | functions 98.28% (57/58) | branches 89.61% (69/77)
+
+$ npm run build
+
+> secureflow@0.1.0 build
+> npm run build -w @secureflow/web && npm run build -w @secureflow/api
+
+
+> @secureflow/web@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-CNbJRKHR.css    1.19 kB │ gzip:  0.63 kB
+dist/assets/index-DnwCbeIt.js   266.53 kB │ gzip: 84.55 kB
+
+✓ built in 125ms
+
+> @secureflow/api@0.1.0 build
+> node --check server.js && node --check migrate.js
+
+
+$ npm run test:e2e
+
+> secureflow@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:4777) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 7 tests using 1 worker
+
+(node:4853) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/storefront.spec.mjs:22:1 › loads the catalogue and renders product details (514ms)
+  ✓  2 e2e/storefront.spec.mjs:31:1 › authorized administrator creates and edits a product (719ms)
+  ✓  3 e2e/storefront.spec.mjs:48:1 › checks out, reloads confirmation and observes inventory decrement (698ms)
+  ✓  4 e2e/storefront.spec.mjs:67:1 › rejects invalid checkout without changing inventory (39ms)
+  ✓  5 e2e/storefront.spec.mjs:77:1 › blocks unavailable products in the browser and at the API (351ms)
+  ✓  6 e2e/storefront.spec.mjs:88:1 › rejects unauthenticated administration and displays token failure (518ms)
+  ✓  7 e2e/storefront.spec.mjs:107:1 › catalogue and cart remain usable in a narrow viewport (517ms)
+
+  7 passed (6.0s)
+
+$ actionlint .github/workflows/*.yml
+PASS workflow lint
+
+Trivy release checksum and vulnerability database metadata
+bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf  trivy_0.76.2_Linux-64bit.tar.gz
+{
+  "target": ".",
+  "started_utc": "2026-11-29T19:58:11Z",
+  "mode": "fs",
+  "scanner_exit": 0,
+  "scanner": {
+    "Version": "0.76.2",
+    "VulnerabilityDB": {
+      "Version": 2,
+      "NextUpdate": "2026-11-30T19:07:16.8329783Z",
+      "UpdatedAt": "2026-11-29T19:07:16.832978601Z",
+      "DownloadedAt": "2026-11-29T19:55:21.050004035Z"
+    }
+  }
+}
+
+Vulnerability scans with the same policy as CI and CD
+
+$ scripts/security-scan.sh fs . (includes development dependencies)
+2026-11-29T19:58:11Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T19:58:11Z	INFO	[npm] Run "npm install" to collect the license information of packages	dir="node_modules"
+2026-11-29T19:58:11Z	INFO	Number of language-specific files	num=1
+2026-11-29T19:58:11Z	INFO	[npm] Detecting vulnerabilities...
+Trivy fs scan of .: 0 HIGH/CRITICAL finding(s)
+
+$ run the CD image gate against the unchanged Phase 4 digests
+2026-11-29T19:58:11Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T19:58:12Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T19:58:12Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=19
+2026-11-29T19:58:12Z	INFO	Number of language-specific files	num=1
+2026-11-29T19:58:12Z	INFO	[node-pkg] Detecting vulnerabilities...
+2026-11-29T19:58:12Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+2026-11-29T19:58:12Z	INFO	Table result includes only package filenames. Use '--format json' option to get the full path to the package file.
+Trivy image scan of ghcr.io/sulaimon-ola/secureflow-api@sha256:c1a8b106d53551a034ab101746f156b8e13c5d1aea5233c6fc8dcc5cf6f8b386: 6 HIGH/CRITICAL finding(s)
+2026-11-29T19:58:12Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T19:58:13Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T19:58:13Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=72
+2026-11-29T19:58:13Z	INFO	Number of language-specific files	num=0
+2026-11-29T19:58:13Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+Trivy image scan of ghcr.io/sulaimon-ola/secureflow-web@sha256:59bbbaaedf48d815c047f296ab113c15e519c1dafa02a4013727f644c4067572: 6 HIGH/CRITICAL finding(s)
+PASS genuine Trivy policy failure blocked the next gated command
+The push refers to repository [localhost:55000/secureflow-api]
+2e2c4773ec7a: Preparing
+6e9b1e37e80d: Preparing
+16a924bd33f8: Preparing
+07fbc162e33d: Preparing
+2adda484e56d: Preparing
+a7dac3babdff: Preparing
+a7dac3babdff: Waiting
+2adda484e56d: Pushed
+2e2c4773ec7a: Pushed
+16a924bd33f8: Pushed
+6e9b1e37e80d: Pushed
+07fbc162e33d: Pushed
+a7dac3babdff: Pushed
+phase5: digest: sha256:1f49c7a9600dec20cd266f8713154144e573bca8be9f818e95405bd7526e2adf size: 1568
+The push refers to repository [localhost:55000/secureflow-web]
+fad1f85eccab: Preparing
+46184b01417d: Preparing
+c08b37398206: Preparing
+2077182dcb76: Preparing
+a0105343f02a: Preparing
+03364f0306f9: Preparing
+a9768a6be580: Preparing
+7b509fab0a06: Preparing
+75f1d9657d88: Preparing
+03364f0306f9: Waiting
+a9768a6be580: Waiting
+7b509fab0a06: Waiting
+75f1d9657d88: Waiting
+c08b37398206: Pushed
+46184b01417d: Pushed
+2077182dcb76: Pushed
+fad1f85eccab: Pushed
+a0105343f02a: Pushed
+03364f0306f9: Pushed
+a9768a6be580: Pushed
+75f1d9657d88: Pushed
+7b509fab0a06: Pushed
+phase5: digest: sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e size: 2192
+
+$ run the same gate on both rebuilt registry digests
+2026-11-29T19:58:19Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T19:58:20Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T19:58:20Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=19
+2026-11-29T19:58:20Z	INFO	Number of language-specific files	num=1
+2026-11-29T19:58:20Z	INFO	[node-pkg] Detecting vulnerabilities...
+2026-11-29T19:58:20Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+Trivy image scan of localhost:55000/secureflow-api@sha256:1f49c7a9600dec20cd266f8713154144e573bca8be9f818e95405bd7526e2adf: 0 HIGH/CRITICAL finding(s)
+2026-11-29T19:58:20Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T19:58:20Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-29T19:58:20Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=21
+2026-11-29T19:58:20Z	INFO	Number of language-specific files	num=0
+2026-11-29T19:58:20Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+Trivy image scan of localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e: 0 HIGH/CRITICAL finding(s)
+PASS remediated digests cleared the image gate
+2026-11-29T19:58:21Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-29T19:58:21Z	FATAL	Fatal error	run error: image scan error: scan error: unable to initialize a scan service: unable to initialize artifact: unable to initialize container image: unable to find the specified image "localhost:55000/secureflow-api@sha256:0000000000000000000000000000000000000000000000000000000000000000" in ["remote"]: 1 error occurred:
+	* remote error: GET http://localhost:55000/v2/secureflow-api/manifests/sha256:0000000000000000000000000000000000000000000000000000000000000000: MANIFEST_UNKNOWN: manifest unknown; unknown manifest name=secureflow-api revision=sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+
+Trivy could not complete the scan (exit 1)
+PASS missing manifest caused a scanner error and failed closed (exit 2)
+
+Baseline image findings (package, CVE, severity, installed, fixes)
+brace-expansion	CVE-2026-102276	HIGH	5.0.9	5.0.10, 3.0.7, 2.1.5, 1.1.19
+brace-expansion	CVE-2026-102278	HIGH	5.0.9	5.0.11, 3.0.8, 2.1.6, 1.1.20
+undici	CVE-2026-109383	HIGH	6.28.0	6.29.1, 7.30.1, 8.12.2
+undici	CVE-2026-109869	HIGH	6.28.0	6.29.1, 7.30.1, 8.12.2
+undici	CVE-2026-19534	HIGH	6.28.0	6.28.1, 7.29.1, 8.10.2
+undici	CVE-2026-87018	HIGH	6.28.0	6.29.1, 7.30.1, 8.12.2
+libxml2	CVE-2026-11979	HIGH	2.13.9-r3	2.13.9-r5
+libxml2	CVE-2026-86138	HIGH	2.13.9-r3	2.13.9-r4
+libxml2	CVE-2026-86139	HIGH	2.13.9-r3	2.13.9-r4
+libxml2	CVE-2026-86140	HIGH	2.13.9-r3	2.13.9-r4
+libxml2	CVE-2026-86142	HIGH	2.13.9-r3	2.13.9-r4
+libxml2	CVE-2026-86143	HIGH	2.13.9-r3	2.13.9-r4
+
+Remediated build commands
+$ docker buildx build --load --pull --secret id=npm_ca,src=/etc/ssl/certs/ca-certificates.crt -f apps/api/Dockerfile -t secureflow-api:local .
+#18 exporting layers
+#18 exporting layers 0.7s done
+#18 writing image sha256:bcbb0131b8c915a1d96dbd9c9b49d74abe62638e2ca069057ea185d41970456e done
+#18 naming to docker.io/library/secureflow-api:local done
+#18 DONE 0.7s
+$ docker buildx build --load --pull --secret id=npm_ca,src=/etc/ssl/certs/ca-certificates.crt -f apps/web/Dockerfile -t secureflow-web:local .
+#18 exporting layers
+#18 exporting layers 0.2s done
+#18 writing image sha256:49d10d934374959607b63bfdb65b4b837055f8ef643f0cc40faa1e2234409a0e done
+#18 naming to docker.io/library/secureflow-web:local done
+#18 DONE 0.2s
+
+First local staging attempt hit the managed checkout umask (700 on tracked executable initializer). Restored mode 755 and reran.
+$ bash scripts/deploy-staging.sh (both rebuilt local registry digests)
+ api Skipped - Image is already being pulled by migrate
+ web Pulling
+ db Pulling
+ migrate Pulling
+ migrate Pulled
+ web Pulled
+ db Pulled
+ Network secureflow-staging_database  Creating
+ Network secureflow-staging_database  Created
+ Network secureflow-staging_application  Creating
+ Network secureflow-staging_application  Created
+ Volume secureflow-staging_database  Creating
+ Volume secureflow-staging_database  Created
+ Container secureflow-staging-db-1  Creating
+ Container secureflow-staging-db-1  Created
+ Container secureflow-staging-migrate-1  Creating
+ Container secureflow-staging-migrate-1  Created
+ Container secureflow-staging-api-1  Creating
+ Container secureflow-staging-api-1  Created
+ Container secureflow-staging-web-1  Creating
+ Container secureflow-staging-web-1  Created
+ Container secureflow-staging-db-1  Starting
+ Container secureflow-staging-db-1  Started
+ Container secureflow-staging-db-1  Waiting
+ Container secureflow-staging-db-1  Healthy
+ Container secureflow-staging-migrate-1  Starting
+ Container secureflow-staging-migrate-1  Started
+ Container secureflow-staging-migrate-1  Waiting
+ Container secureflow-staging-migrate-1  Exited
+ Container secureflow-staging-api-1  Starting
+ Container secureflow-staging-api-1  Started
+ Container secureflow-staging-api-1  Waiting
+ Container secureflow-staging-api-1  Healthy
+ Container secureflow-staging-web-1  Starting
+ Container secureflow-staging-web-1  Started
+ Container secureflow-staging-migrate-1  Waiting
+ Container secureflow-staging-api-1  Waiting
+ Container secureflow-staging-web-1  Waiting
+ Container secureflow-staging-db-1  Waiting
+ Container secureflow-staging-api-1  Healthy
+ Container secureflow-staging-migrate-1  Exited
+ Container secureflow-staging-db-1  Healthy
+ Container secureflow-staging-web-1  Healthy
+migrate-1  | Applied: 001_catalog_orders.sql
+NAME                           IMAGE                                                                                                    COMMAND                  SERVICE   CREATED          STATUS                      PORTS
+secureflow-staging-api-1       localhost:55000/secureflow-api@sha256:1f49c7a9600dec20cd266f8713154144e573bca8be9f818e95405bd7526e2adf   "node apps/api/serve…"   api       16 seconds ago   Up 10 seconds (healthy)     3000/tcp
+secureflow-staging-db-1        postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73               "docker-entrypoint.s…"   db        19 seconds ago   Up 15 seconds (healthy)     5432/tcp
+secureflow-staging-migrate-1   localhost:55000/secureflow-api@sha256:1f49c7a9600dec20cd266f8713154144e573bca8be9f818e95405bd7526e2adf   "node apps/api/migra…"   migrate   17 seconds ago   Exited (0) 11 seconds ago
+secureflow-staging-web-1       localhost:55000/secureflow-web@sha256:c1d67c6df6f88243822477bd6ca9eb68bc86a528a95507732074893cd7dd2b8e   "nginx -g 'daemon of…"   web       15 seconds ago   Up 5 seconds (healthy)      80/tcp, 127.0.0.1:8089->8080/tcp
+INSERT 0 1
+PASS: SPA fallback, readiness, product lookup, persisted order, stock decrement, and disabled administration
+Deployment and smoke wall time: 20346 ms
+Database schema is up to date
+uid=1000(node) gid=1000(node) groups=1000(node),1000(node)
+7.30.2
+uid=101(nginx) gid=101(nginx) groups=101(nginx),101(nginx)
+PASS exact remediated images started as non-root; removed API package managers absent
+ Container secureflow-staging-web-1  Stopping
+ Container secureflow-staging-web-1  Stopped
+ Container secureflow-staging-web-1  Removing
+ Container secureflow-staging-web-1  Removed
+ Container secureflow-staging-api-1  Stopping
+ Container secureflow-staging-api-1  Stopped
+ Container secureflow-staging-api-1  Removing
+ Container secureflow-staging-api-1  Removed
+ Container secureflow-staging-migrate-1  Stopping
+ Container secureflow-staging-migrate-1  Stopped
+ Container secureflow-staging-migrate-1  Removing
+ Container secureflow-staging-migrate-1  Removed
+ Container secureflow-staging-db-1  Stopping
+ Container secureflow-staging-db-1  Stopped
+ Container secureflow-staging-db-1  Removing
+ Container secureflow-staging-db-1  Removed
+ Network secureflow-staging_database  Removing
+ Network secureflow-staging_application  Removing
+ Volume secureflow-staging_database  Removing
+ Volume secureflow-staging_database  Removed
+ Network secureflow-staging_database  Removed
+ Network secureflow-staging_application  Removed
+secureflow-phase5-registry
+
+$ bash scripts/install-trivy.sh /tmp/sf5-validation/tools
+Official release checksum verified; Trivy Version: 0.76.2
+
+Hosted GitHub evidence (UTC, 29 November 2026)
+$ git push -u origin feature/phase-5-devsecops
+Implementation commit: 69b48bd4720cc93dc81bf5d8a4f42dcbe2372278
+$ gh pr create --repo Sulaimon-Ola/SecureFlow --base main --head feature/phase-5-devsecops ...
+Post "https://api.github.com/graphql": Forbidden
+Compare page (HTTP 200): https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-5-devsecops?expand=1
+
+The separate evidence branch adds only its own CI push trigger and the
+demonstration steps. The product branch has neither of these changes.
+
+Failure run: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592
+Job: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592/job/141475530278
+Evidence commit: f969ed9daf71792aa1e3d559eab2fe0df7b1c4cf
+Result: Failure; GitHub displayed 1m 21s.
+Playwright and repository scan: success.
+Controlled Phase 4 API digest scan: failure.
+Verify progression after security gates: skipped.
+Upload quality reports: success, artifact 15327151832.
+
+Recovery run: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264
+Job: https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264/job/141475641887
+Evidence commit: 19babb0f9aa01f917d01de4a449105a5f7bf61d0
+Result: Success; GitHub displayed 1m 49s.
+After removing the controlled Phase 4 scan step, coverage, build, Playwright,
+repository scanning, progression and report upload passed. Artifact 15327452078.
+These public job states were verified directly. Detailed hosted logs, report
+contents and exact hosted test counts required sign-in. Local reports supply
+the exact CVEs, counts and coverage numbers recorded earlier in this file.
+No Phase 5 hosted CD or production run was executed for this unmerged branch.

@@ -83,6 +83,26 @@ jobs:
               tee -a deployment-evidence/images.txt
           done
 
+      - name: Install pinned Trivy
+        shell: bash
+        run: bash scripts/install-trivy.sh "$RUNNER_TEMP/secureflow-tools"
+
+      - name: Enforce vulnerability policy for both published digests
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          TRIVY_BIN: ${{ runner.temp }}/secureflow-tools/trivy
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/secureflow-trivy-cache
+        run: |
+          docker_config=$(mktemp -d "$RUNNER_TEMP/secureflow-docker.XXXXXX")
+          export DOCKER_CONFIG="$docker_config"
+          trap 'rm -rf "$docker_config"' EXIT
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          result=0
+          bash scripts/security-scan.sh image "$API_IMAGE" deployment-evidence/security/api || result=1
+          bash scripts/security-scan.sh image "$WEB_IMAGE" deployment-evidence/security/web || result=1
+          exit "$result"
+
       - name: Deploy exact images to ephemeral staging
         shell: bash
         env:

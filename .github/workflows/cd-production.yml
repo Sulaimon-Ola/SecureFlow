@@ -57,6 +57,19 @@ jobs:
             .staging_run == $id and .attempt == $attempt and .api == $api and .web == $web and
             (.sha | test("^[a-f0-9]{40}$")) and (.ci_run | test("^[1-9][0-9]*$"))
           ' "$candidate" > /dev/null
+          for app in api web; do
+            variable="${app^^}_IMAGE"
+            ref="${!variable}"
+            report="$evidence/security/$app"
+            jq -e --arg ref "$ref" '
+              .target == $ref and .mode == "image" and .scanner_exit == 0 and
+              (.scanner.VulnerabilityDB.UpdatedAt | type == "string")
+            ' "$report/metadata.json" > /dev/null
+            jq -e --arg ref "$ref" '
+              .ArtifactName == $ref and (.SchemaVersion | type == "number") and
+              ([.Results[]? | .Vulnerabilities[]? | select(.Severity == "HIGH" or .Severity == "CRITICAL")] | length == 0)
+            ' "$report/findings.json" > /dev/null
+          done
           ci=$(jq -r '.ci_run' "$candidate")
           sha=$(jq -r '.sha' "$candidate")
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ci" |

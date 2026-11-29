@@ -9,7 +9,12 @@ RUN --mount=type=secret,id=npm_ca \
     && if [ "$(npm --version)" != "$pinned" ]; then npm install --global "npm@$pinned" --no-audit --no-fund; fi \
     && npm ci --workspace @secureflow/api --omit=dev --ignore-scripts --no-audit --no-fund
 
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runtime-base
+RUN rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
+FROM scratch
+COPY --from=runtime-base / /
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 WORKDIR /app
 COPY --chown=node:node --from=dependencies /app/node_modules ./node_modules

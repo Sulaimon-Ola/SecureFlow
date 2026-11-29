@@ -8,8 +8,8 @@ Phases 1 and 2 are complete locally. Phase 3 CI is merged and verified on GitHub
 | E02 | Architecture, requirements and technical justification | Design, Figure 1 | [Architecture Mermaid source](docs/diagrams/01-architecture.mmd), [requirements](docs/requirements.md), [decisions](DECISIONS.md), [parse results](docs/evidence/phase-1.txt). Design verified for syntax. |
 | E03 | Working application, migrations and input validation | Implementation, functional verification | [API](apps/api/src/app.js), [order transaction](apps/api/src/orders.js), [migration](apps/api/migrations/001_catalog_orders.sql), [storefront](apps/web/src/App.jsx), [local runtime evidence](docs/evidence/phase-2.txt). Verified locally. |
 | E04 | Version control, branching, separate CI and CD, triggers and gates | Delivery, Figure 2 | [Delivery Mermaid source](docs/diagrams/02-delivery.mmd), [parse results](docs/evidence/phase-1.txt). [Phase 3 merge and ruleset verification](#phase-3-merge-verification). Continuous delivery remains pending. |
-| E05 | Containerization and multiple environments | Delivery, environment verification | [Phase 4 verification](#phase-4-containerization-and-delivery). Local image builds and staging checks passed. Hosted delivery and production approval evidence remain pending. |
-| E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally and through [hosted CI](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132). Trivy and automated browser suites are pending. |
+| E05 | Containerization and multiple environments | Delivery, environment verification | [Phase 4 verification](#phase-4-containerization-and-delivery). Local and hosted staging checks passed. [Hosted merge, registry and staging evidence](#phase-4-hosted-delivery-verification). Production approval remains unexercised. |
+| E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally and through [hosted CI](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132). Trivy and automated browser checks are recorded in [Phase 5](#phase-5-automated-testing-and-devsecops). |
 | E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). Dashboards, baseline and measured results pending Phase 6. |
 | E08 | Reproducible verification and execution evidence | Verification and limitations | [Setup commands](README.md#phase-1-verification) and local transcripts for [Phase 1](docs/evidence/phase-1.txt) and [Phase 2](docs/evidence/phase-2.txt). Full-system rerun pending Phase 7. |
 
@@ -93,4 +93,42 @@ The merge and CI checks are verified. Requiring at least one approving review an
 | E20 | Compose and staging, Figure 5 | Both project stacks were healthy at the same time with separate volumes and networks. Database ports were unpublished. Read-only API and web services ran as non-root. Migrations applied and reran safely. The staging deployment and smoke took 23.271 s and verified readiness, checkout, inventory and disabled admin writes. [Staging screenshot](docs/evidence/screenshots/phase-4-staging.png) |
 | E21 | Staging recovery | A nonexistent web digest was rejected. Restoring the previously verified digest passed smoke again and preserved the prior order. The test covered recovery from an unavailable image on disposable infrastructure. Both stacks, their volumes and the test registry were removed. [Verification transcript](docs/evidence/phase-4.txt) |
 | E22 | Local application and workflow quality | Clean install, lint, 25 tests, independent workspace coverage gates, build, actionlint, and Mermaid syntax checks passed. Production candidate validation rejected mutable tags in a local negative test. [Verification transcript](docs/evidence/phase-4.txt) |
-| E23 | Hosted delivery and approval | [Staging CD](.github/workflows/cd-staging.yml) qualifies successful main CI builds. [Production approval rehearsal](.github/workflows/cd-production.yml) verifies a candidate and defaults to disabled. GHCR publishing, hosted staging, signed-in PR CI, and an actual production approval were not verified locally. [Delivery strategy](docs/delivery-strategy.md) |
+| E23 | Hosted delivery and approval | [Staging CD](.github/workflows/cd-staging.yml) qualifies successful main CI builds. [Production approval rehearsal](.github/workflows/cd-production.yml) verifies a candidate and defaults to disabled. GHCR publication and hosted staging were subsequently verified after the merge. See the [hosted delivery evidence](#phase-4-hosted-delivery-verification). [Delivery strategy](docs/delivery-strategy.md) |
+
+
+## Phase 4 hosted delivery verification
+
+| ID | Check | Observed result |
+| --- | --- | --- |
+| E24 | Merged pull request and main CI | [PR #2](https://github.com/Sulaimon-Ola/SecureFlow/pull/2) merged at `91a86161eedb142d6942815a8a449742db7e53fb`. Local `main` fast-forwarded to the same commit via `git fetch origin`, `git switch main` and `git pull --ff-only origin main`. [Main CI #46302822197](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46302822197) passed on the merge push. |
+| E25 | Automatic staging and release evidence | [CD Staging #46302883564](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46302883564) ran automatically via `workflow_run` for the same merge SHA and succeeded on 29 November 2026. The [job](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46302883564/job/141471563474) verified originating CI, published images, deployed staging, recorded the verified candidate, removed staging and uploaded `staging-evidence-1` (artifact ID `15327205071`). GitHub displayed 67 s total. The build-and-publish step spanned 19:47:57–19:48:31 UTC and deploy-and-smoke spanned 19:48:31–19:48:52 UTC, based on public step timestamps. |
+| E26 | GHCR immutable manifests | For both images, an anonymous GHCR manifest HEAD request on tag `sha-91a86161eedb142d6942815a8a449742db7e53fb` returned HTTP 200 and a content digest. GET by that digest returned bytes whose SHA-256 matched. Both image configs carried the exact merge SHA in `org.opencontainers.image.revision`. See the table below. |
+| E27 | PostgreSQL migrations and smoke | The hosted deploy step succeeded. At this SHA the step runs `scripts/deploy-staging.sh` with fail-fast and pipefail. That script requires a successful Compose migration before the API becomes healthy, then inserts PostgreSQL fixture data and validates readiness, order persistence, stock decrement and blocked admin writes. The public job page verified step outcomes. Detailed logs and downloaded artifact contents were unavailable in the signed-out environment. |
+| E28 | Production remains disabled | The production workflow is manual and contains candidate verification plus an opt-in approval rehearsal that only prints a message. It has no deployment action. [Production workflow history](https://github.com/Sulaimon-Ola/SecureFlow/actions/workflows/cd-production.yml) showed zero runs. The repository variable and actual environment approval behavior were not independently verified. |
+
+| GHCR image | Verified digest |
+| --- | --- |
+| `ghcr.io/sulaimon-ola/secureflow-api` | `sha256:c1a8b106d53551a034ab101746f156b8e13c5d1aea5233c6fc8dcc5cf6f8b386` |
+| `ghcr.io/sulaimon-ola/secureflow-web` | `sha256:59bbbaaedf48d815c047f296ab113c15e519c1dafa02a4013727f644c4067572` |
+
+Phase 4 is complete for containerization and ephemeral staging delivery. Main CI and CD Staging passed, so no corrective branch was needed. Production deployment stays disabled.
+
+## Phase 5 automated testing and DevSecOps
+
+| ID | Check | Observed result |
+| --- | --- | --- |
+| E29 | Application tests and coverage | Clean install, lint, build, actionlint and all 25 Vitest tests passed. API lines/statements/functions/branches **91.61/90.91/88.57/97.22%**. Web **99.19/97.35/98.28/89.61%**. Both workspace gates passed. [Transcript](docs/evidence/phase-5.txt) |
+| E30 | Browser automation, Figure 6 | All seven Playwright tests passed in 6.0 s locally, against the built UI, real API and PostgreSQL fixture database. The suite exercised catalog, admin create/edit, checkout, persisted order, inventory, invalid requests, unauthorized access and narrow viewport behavior. [Checkout screenshot](docs/evidence/screenshots/phase-5-checkout.png) |
+| E31 | Dependency vulnerability policy | Trivy 0.76.2 found zero HIGH/CRITICAL issues in the repository npm lockfile, including dev dependencies. The DB reported an update at 19:07:16 UTC on 29 November 2026. [Transcript](docs/evidence/phase-5.txt) |
+| E32 | Controlled failure and remediation | Both previously published Phase 4 digests had six HIGH findings. The combined gate returned nonzero and blocked the next command. Removing npm tooling from the final API filesystem and switching to pinned slim Nginx produced zero HIGH/CRITICAL findings in both rebuilt digests. A missing manifest failed closed. [Transcript and CVE list](docs/evidence/phase-5.txt) |
+
+Phase 5 applies a fail-closed repository scan in CI and exact-digest image scans before staging. Production remains disabled. See the [DevSecOps policy](docs/devsecops.md) and [testing strategy](docs/testing-strategy.md).
+
+The rebuilt images also passed disposable Compose staging. PostgreSQL applied and safely reran the migration, the storefront smoke passed, and both services ran as non-root. Deploy and smoke took 20.346 s. The test registry and staging volume were removed. [Transcript](docs/evidence/phase-5.txt)
+
+| ID | Hosted evidence | Observed result |
+| --- | --- | --- |
+| E33 | [Controlled GitHub failure](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304140592), Figure 7 | Playwright and the repository scan passed. Scanning the unchanged Phase 4 API digest failed, the next step was skipped, and the reports were uploaded. [Screenshot](docs/evidence/screenshots/phase-5-security-failure.png) |
+| E34 | [GitHub recovery](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46304176264), Figure 8 | Removing the demonstration scan allowed the job and progression step to pass. Playwright, the repository gate and artifact upload passed. [Screenshot](docs/evidence/screenshots/phase-5-security-recovery.png) |
+
+Both hosted runs used the isolated evidence branch. Exact hosted counts and report contents required sign-in. GitHub denied PR creation through the CLI. Use the [feature branch compare page](https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-5-devsecops?expand=1) to open the PR. PR CI and a hosted Phase 5 staging deployment remain pending.
