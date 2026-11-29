@@ -17,7 +17,12 @@ export function loadConfig(env = process.env) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('PORT must be an integer between 1 and 65535')
   }
+  const metricsPort = env.METRICS_PORT === undefined ? undefined : Number(env.METRICS_PORT)
+  if (metricsPort !== undefined && (!Number.isInteger(metricsPort) || metricsPort < 1 || metricsPort > 65535 || metricsPort === port)) {
+    throw new Error('METRICS_PORT must be a valid port distinct from PORT')
+  }
   return {
+    metricsPort,
     databaseUrl: databaseUrl(env),
     port,
     host: env.HOST ?? '127.0.0.1',

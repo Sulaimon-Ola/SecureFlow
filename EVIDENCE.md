@@ -10,7 +10,7 @@ Phases 1 and 2 are complete locally. Phase 3 CI is merged and verified on GitHub
 | E04 | Version control, branching, separate CI and CD, triggers and gates | Delivery, Figure 2 | [Delivery Mermaid source](docs/diagrams/02-delivery.mmd), [parse results](docs/evidence/phase-1.txt). [Phase 3 merge and ruleset verification](#phase-3-merge-verification). Continuous delivery remains pending. |
 | E05 | Containerization and multiple environments | Delivery, environment verification | [Phase 4 verification](#phase-4-containerization-and-delivery). Local and hosted staging checks passed. [Hosted merge, registry and staging evidence](#phase-4-hosted-delivery-verification). Production approval remains unexercised. |
 | E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally and through [hosted CI](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132). Trivy and automated browser checks are recorded in [Phase 5](#phase-5-automated-testing-and-devsecops). |
-| E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). Dashboards, baseline and measured results pending Phase 6. |
+| E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). [Phase 6 local measurements and hosted KPI evaluation](#phase-6-observability-and-kpi-evaluation). Comparable manual baseline unavailable. |
 | E08 | Reproducible verification and execution evidence | Verification and limitations | [Setup commands](README.md#phase-1-verification) and local transcripts for [Phase 1](docs/evidence/phase-1.txt) and [Phase 2](docs/evidence/phase-2.txt). Full-system rerun pending Phase 7. |
 
 Figure numbers and report sections are reference labels for the eventual academic report. Keep implementation instructions and raw evidence here and cite only the relevant figures and results in the 10-page main report.
@@ -150,3 +150,13 @@ The two demonstration runs above used the isolated evidence branch. The merged P
 | `ghcr.io/sulaimon-ola/secureflow-web` | `sha256:f5568912c6f3102b93f232f387ae8480bf6ff5f7ff25713e8ebbecd86ebd4371` |
 
 Durations for individual steps are differences between GitHub's public timestamps, which have one-second resolution. Both artifacts were listed publicly, but signed-out download requests returned 404 and the GitHub API was blocked. Hosted conclusions, step order and artifact names came from the public run and job pages. Individual hosted Playwright results and detailed scanner reports were not downloaded. Phase 5 is complete for merged testing and DevSecOps gates and hosted ephemeral staging.
+
+## Phase 6 observability and KPI evaluation
+
+| ID | Evidence | Verified result |
+| --- | --- | --- |
+| E41 | [Prometheus target](docs/evidence/screenshots/phase-6-prometheus.png) and [Grafana dashboard](docs/evidence/screenshots/phase-6-grafana.png) | One healthy scrape target. Grafana automatically loaded the data source and six panels. Its data source API executed PromQL. The API exporter had no published port. |
+| E42 | [Workload](scripts/performance-workload.mjs) and [transcript](docs/evidence/phase-6.txt) | 900/900 HTTP 200, 30.03 responses/s, 1.82 ms p50, 4.55 ms p95, and zero 5xx or transport errors. Prometheus recorded 1,200 additional successful catalogue requests including warm-up. |
+| E43 | [Recovery](scripts/verify-recovery.mjs) | A disposable API stop was detected by readiness in 1.909 s and by scrape state in 1.919 s. Successful traffic returned 4.031 s after stop invocation. One trial. |
+| E44 | [Hosted KPI evaluation](docs/kpi-evaluation.md) | Median build step 1 s (n=3). Verified staging 2/2 attempts. Median merge-to-staging lead time 138.5 s (n=2). No comparable manual baseline. |
+| E45 | [Automated tests and security](docs/evidence/phase-6.txt) | 29 Vitest tests and seven Playwright tests passed. Both workspaces met thresholds. Application scans had zero HIGH/CRITICAL. Supplementary monitor scans identified two HIGH Prometheus entries and fifteen HIGH Grafana entries, both with zero CRITICAL. |

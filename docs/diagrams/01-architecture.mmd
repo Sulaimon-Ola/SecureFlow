@@ -5,6 +5,6 @@ flowchart LR
         web["Nginx serving the React storefront and admin UI"] -->|"Same-origin /api requests"| api["Express API"]
         api -->|"Queries and order transactions"| db[("PostgreSQL")]
         migration["Release migration command"] --> db
-        prom["Prometheus"] -->|"Scrape internal /metrics"| api
-        grafana["Grafana"] -->|"Query time series"| prom
+        prom["Prometheus on monitoring network"] -->|"Scrape private API listener 9464/metrics"| api
+        grafana["Grafana provisioned dashboard"] -->|"Query time series"| prom
     end

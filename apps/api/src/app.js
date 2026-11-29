@@ -2,15 +2,17 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import { checkReadiness } from './readiness.js'
 import { getOrder, placeOrder } from './orders.js'
 import { HttpError, orderInput, productInput, productUpdate, routeProductId, uuid, validate } from './validation.js'
 
 const fields = 'id, name, description, price_cents AS "priceCents", stock, revision, \'EUR\' AS currency'
 const hashToken = value => createHash('sha256').update(value).digest()
 
-export function createApp(pool, { adminToken, adminEnabled, webOrigin } = {}) {
+export function createApp(pool, { adminToken, adminEnabled, webOrigin, metrics } = {}) {
   const app = express()
   app.disable('x-powered-by')
+  if (metrics) app.use(metrics.observe)
   app.use(helmet())
   if (webOrigin) app.use(cors({ origin: webOrigin }))
   app.use(express.json({ limit: '32kb' }))
@@ -30,13 +32,10 @@ export function createApp(pool, { adminToken, adminEnabled, webOrigin } = {}) {
 
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
   app.get('/api/ready', async (_req, res) => {
-    try {
-      await pool.query('SELECT 1 FROM products LIMIT 0')
-      await pool.query('SELECT 1 FROM orders CROSS JOIN order_lines LIMIT 0')
-      res.json({ status: 'ready' })
-    } catch {
+    if (!await checkReadiness(pool)) {
       throw new HttpError(503, 'NOT_READY', 'The database is unavailable or migrations are pending.')
     }
+    res.json({ status: 'ready' })
   })
 
   app.get('/api/products', async (_req, res) => {
