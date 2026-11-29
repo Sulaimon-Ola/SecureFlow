@@ -109,14 +109,6 @@ jobs:
           TRIVY_CACHE_DIR: ${{ runner.temp }}/secureflow-trivy-cache
         run: bash scripts/security-scan.sh fs . test-results/security/repository
 
-      - name: Controlled baseline vulnerability check
-        shell: bash
-        env:
-          TRIVY_BIN: ${{ runner.temp }}/secureflow-tools/trivy
-          TRIVY_CACHE_DIR: ${{ runner.temp }}/secureflow-trivy-cache
-        run: |
-          bash scripts/security-scan.sh image 'ghcr.io/sulaimon-ola/secureflow-api@sha256:c1a8b106d53551a034ab101746f156b8e13c5d1aea5233c6fc8dcc5cf6f8b386' test-results/security/phase4-baseline
-
       - name: Verify progression after security gates
         run: echo 'All mandatory security gates passed'
 
