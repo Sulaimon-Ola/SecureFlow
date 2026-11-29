@@ -1,15 +1,15 @@
 # Academic evidence register
 
-Phases 1 and 2 are complete locally. The architecture and delivery diagrams describe the intended system. Hosted runs, screenshots, deployments and KPI samples are pending.
+Phases 1 and 2 are complete locally. Phase 3 CI is merged and verified on GitHub. The ruleset requires a pull request and CI, with reviewer approval still outstanding as an enforcement control. Deployments and delivery KPI samples are pending.
 
 | ID | Requirement | Report reference | Evidence and status |
 | --- | --- | --- | --- |
 | E01 | Monorepo and reproducible installation | Implementation, repository structure | [Local verification transcript](docs/evidence/phase-1.txt), [workspace manifest](package.json), [lockfile](package-lock.json). Verified locally. |
 | E02 | Architecture, requirements and technical justification | Design, Figure 1 | [Architecture Mermaid source](docs/diagrams/01-architecture.mmd), [requirements](docs/requirements.md), [decisions](DECISIONS.md), [parse results](docs/evidence/phase-1.txt). Design verified for syntax. |
 | E03 | Working application, migrations and input validation | Implementation, functional verification | [API](apps/api/src/app.js), [order transaction](apps/api/src/orders.js), [migration](apps/api/migrations/001_catalog_orders.sql), [storefront](apps/web/src/App.jsx), [local runtime evidence](docs/evidence/phase-2.txt). Verified locally. |
-| E04 | Version control, branching, separate CI and CD, triggers and gates | Delivery, Figure 2 | [Delivery Mermaid source](docs/diagrams/02-delivery.mmd), [parse results](docs/evidence/phase-1.txt). Workflow runs and protection settings pending Phases 3–4. |
+| E04 | Version control, branching, separate CI and CD, triggers and gates | Delivery, Figure 2 | [Delivery Mermaid source](docs/diagrams/02-delivery.mmd), [parse results](docs/evidence/phase-1.txt). [Phase 3 merge and ruleset verification](#phase-3-merge-verification). Continuous delivery remains pending. |
 | E05 | Containerization and multiple environments | Delivery, environment verification | [Delivery acceptance criteria](docs/requirements.md#delivery-and-verification). Image builds, staging smoke checks and gate evidence pending Phase 4. |
-| E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally. Hosted CI, Trivy and automated browser suites are pending. |
+| E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally and through [hosted CI](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132). Trivy and automated browser suites are pending. |
 | E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). Dashboards, baseline and measured results pending Phase 6. |
 | E08 | Reproducible verification and execution evidence | Verification and limitations | [Setup commands](README.md#phase-1-verification) and local transcripts for [Phase 1](docs/evidence/phase-1.txt) and [Phase 2](docs/evidence/phase-2.txt). Full-system rerun pending Phase 7. |
 
@@ -63,7 +63,7 @@ The default target is `http://localhost:4173`. Set `SMOKE_URL` to override it. I
 | E09 | Delivery pipeline and review | [CI workflow](.github/workflows/ci.yml) and [branching and verification procedure](docs/ci-workflow.md). Actionlint passed locally. |
 | E10 | Quality gate and build results | [Local Phase 3 transcript](docs/evidence/phase-3.txt). PostgreSQL 17 health check and migration rerun passed. 23 tests passed with and without coverage. Workflow build command took 866 ms locally. |
 | E11 | Coverage gate demonstration | [Local negative and positive results](docs/evidence/phase-3.txt). Each workspace independently failed with its branch coverage threshold temporarily set to 100%. The regular thresholds passed. |
-| E12 | Review and branch protection | GitHub CLI authentication was rejected and the environment proxy denied access to `api.github.com`. The protection and ruleset endpoints could not be read. Protection remains unverified. [Admin configuration procedure](docs/ci-workflow.md#main-branch-protection) |
+| E12 | Review and branch protection | GitHub’s public branch rules page confirmed an active ruleset. See the [verified controls and gaps](#phase-3-merge-verification). |
 
 Phase 3 local coverage matches Phase 2. The build duration is one observation from the local Cloud shell. Deployment KPIs remain pending.
 
@@ -72,4 +72,15 @@ Phase 3 local coverage matches Phase 2. The build duration is one observation fr
 | E13 | Quality gate, Figure 3 | [Controlled failure](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297493441) at `9ae0ba1`. **Quality gates** failed at testing, skipped the build and uploaded reports. [Screenshot](docs/evidence/screenshots/phase-3-ci-failure.png) |
 | E14 | Quality gate recovery, Figure 4 | [Corrected run](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297593806) at `bfa09ff`. **Quality gates** passed and uploaded reports. GitHub recorded 38 s total and public step timestamps give 1 s for the build step at one-second resolution. [Screenshot](docs/evidence/screenshots/phase-3-ci-recovery.png) |
 
-Both hosted runs were on the isolated demonstration branch. The [feature branch compare page](https://github.com/Sulaimon-Ola/SecureFlow/compare/main...feature/phase-3-ci?expand=1) is available, but opening a PR through `gh pr create` failed at the blocked GitHub GraphQL endpoint. The ordinary PR-triggered check and repository protection remain pending. The recovery run verifies that hosted coverage gates passed. The exact hosted coverage and test counts require signed-in access to the reports. See the [Phase 3 transcript](docs/evidence/phase-3.txt) for timestamps and access errors.
+Both demonstration runs were on the isolated evidence branch. The exact hosted coverage and test counts require signed-in access to the reports. See the [Phase 3 transcript](docs/evidence/phase-3.txt) for the original demonstration timestamps and access errors.
+
+## Phase 3 merge verification
+
+| ID | Check | Verified result |
+| --- | --- | --- |
+| E15 | Merged pull request | [PR #1](https://github.com/Sulaimon-Ola/SecureFlow/pull/1) merged into `main` at `c010818af493c3fa352a58ce0c9eee52925b6381`. Its [PR-triggered CI](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46297946896) passed. |
+| E16 | Merge-triggered CI | [Run #46300896132](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132) passed on the push of the merge SHA to `main` on 29 November 2026. The [Quality gates job](https://github.com/Sulaimon-Ola/SecureFlow/actions/runs/46300896132/job/141465309075) passed lint, PostgreSQL migrations, tests and coverage, build, and report upload. GitHub displayed 40 s total. Build step timestamps were 19:26:52 to 19:26:53 UTC. |
+| E17 | Effective protection on `main` | The [public branch rules page](https://github.com/Sulaimon-Ola/SecureFlow/rules?ref=refs%2Fheads%2Fmain) lists the enabled `protect-main` ruleset targeting `refs/heads/main`. It requires a pull request and the GitHub Actions `Quality gates` check, blocks branch deletion and non-fast-forward updates, and sets required approvals to **0**. The strict up-to-date status check policy is off. The public branches page reports no classic branch protection for `main`. |
+| E18 | Local checks on the merge SHA | `git fetch origin`, `git switch main` and `git pull --ff-only origin main` updated a clean checkout. The tracked [CI workflow](.github/workflows/ci.yml) is present. `npm ci --no-audit --no-fund`, `npm run lint`, `npm test`, `npm run coverage` and `npm run build` passed. Both test invocations passed 23 tests against the configured PostgreSQL 17 service. Both workspaces met coverage thresholds. The local build took 0.834 s. |
+
+The merge and CI checks are verified. Requiring at least one approving review and requiring branches to be up to date before merging remain gaps against the project’s documented protection settings.
