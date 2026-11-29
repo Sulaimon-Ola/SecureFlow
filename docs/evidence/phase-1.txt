@@ -1,0 +1,31 @@
+$ node --version
+v24.22.3
+
+$ npm --version
+11.19.1
+
+$ npm ci --no-audit --no-fund
+
+added 2 packages in 325ms
+
+$ npm ls --workspaces --depth=0
+secureflow@0.1.0 /workspace/SecureFlow
+├── @secureflow/api@0.1.0 -> ./apps/api
+└── @secureflow/web@0.1.0 -> ./apps/web
+
+
+$ node /tmp/secureflow-phase1-tools/check.mjs docs/diagrams/*.mmd
+PASS docs/diagrams/01-architecture.mmd (flowchart-v2)
+PASS docs/diagrams/02-delivery.mmd (flowchart-v2)
+
+$ git status --short --branch
+## No commits yet on work
+?? .gitignore
+?? .nvmrc
+?? DECISIONS.md
+?? EVIDENCE.md
+?? README.md
+?? apps/
+?? docs/
+?? package-lock.json
+?? package.json

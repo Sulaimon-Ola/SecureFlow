@@ -1,0 +1,10 @@
+flowchart LR
+    shopper["Shopper"] --> web
+    admin["Product administrator"] --> web
+    subgraph env["One independent application environment"]
+        web["React storefront and admin UI"] -->|"Same-origin /api requests"| api["Express API"]
+        api -->|"Queries and order transactions"| db[("PostgreSQL")]
+        migration["Release migration command"] --> db
+        prom["Prometheus"] -->|"Scrape internal /metrics"| api
+        grafana["Grafana"] -->|"Query time series"| prom
+    end

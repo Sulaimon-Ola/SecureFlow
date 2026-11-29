@@ -1,0 +1,15 @@
+flowchart TD
+    pr["Pull request targeting main"] --> ci["Continuous integration: build, tests, coverage and Trivy"]
+    ci --> merge["Required checks and protected main merge"]
+    merge --> mainci["Push to main: repeat CI on the merged commit"]
+    mainci --> ok{"CI succeeded on main?"}
+    ok -->|No| stop["Stop and keep logs"]
+    ok -->|Yes| cd["Continuous delivery: publish tagged images and record digests"]
+    cd --> staging["Deploy digests to staging and run migrations and smoke checks"]
+    staging --> verified{"Staging verification passed?"}
+    verified -->|No| stop
+    verified -->|Yes| candidate["Record promotable release and staging evidence"]
+    candidate --> dispatch["Separate manual production workflow"]
+    dispatch --> review{"Authorized production reviewer approved?"}
+    review -->|No| hold["Hold deployment"]
+    review -->|Yes| production["Promote the same digests and verify production"]
