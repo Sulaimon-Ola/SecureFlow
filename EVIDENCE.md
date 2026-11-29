@@ -1,17 +1,17 @@
 # Academic evidence register
 
-Phase 1 is complete locally. The architecture and delivery diagrams describe the intended system. Hosted runs, screenshots, deployments and KPI samples are pending.
+Phases 1 and 2 are complete locally. The architecture and delivery diagrams describe the intended system. Hosted runs, screenshots, deployments and KPI samples are pending.
 
 | ID | Requirement | Report reference | Evidence and status |
 | --- | --- | --- | --- |
 | E01 | Monorepo and reproducible installation | Implementation, repository structure | [Local verification transcript](docs/evidence/phase-1.txt), [workspace manifest](package.json), [lockfile](package-lock.json). Verified locally. |
 | E02 | Architecture, requirements and technical justification | Design, Figure 1 | [Architecture Mermaid source](docs/diagrams/01-architecture.mmd), [requirements](docs/requirements.md), [decisions](DECISIONS.md), [parse results](docs/evidence/phase-1.txt). Design verified for syntax. |
-| E03 | Working application, migrations and input validation | Implementation, functional verification | [Application acceptance criteria](docs/requirements.md#application). Runtime evidence pending Phase 2. |
+| E03 | Working application, migrations and input validation | Implementation, functional verification | [API](apps/api/src/app.js), [order transaction](apps/api/src/orders.js), [migration](apps/api/migrations/001_catalog_orders.sql), [storefront](apps/web/src/App.jsx), [local runtime evidence](docs/evidence/phase-2.txt). Verified locally. |
 | E04 | Version control, branching, separate CI and CD, triggers and gates | Delivery, Figure 2 | [Delivery Mermaid source](docs/diagrams/02-delivery.mmd), [parse results](docs/evidence/phase-1.txt). Workflow runs and protection settings pending Phases 3–4. |
 | E05 | Containerization and multiple environments | Delivery, environment verification | [Delivery acceptance criteria](docs/requirements.md#delivery-and-verification). Image builds, staging smoke checks and gate evidence pending Phase 4. |
-| E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Quality thresholds and scan policy](docs/requirements.md#delivery-and-verification). Test, coverage and scan output pending Phases 3–5. |
+| E06 | Automated tests, coverage and vulnerability checks | Quality and security | [Test and coverage output](docs/evidence/phase-2.txt), [threshold configuration](vitest.config.js). Verified locally. Hosted CI, Trivy and automated browser suites are pending. |
 | E07 | Monitoring and measurable delivery improvements | Results, KPI evaluation | [Measurement protocol](docs/requirements.md#kpi-protocol). Dashboards, baseline and measured results pending Phase 6. |
-| E08 | Reproducible verification and execution evidence | Verification and limitations | [Setup commands](README.md#phase-1-verification) and [Phase 1 transcript](docs/evidence/phase-1.txt). Full-system rerun pending Phase 7. |
+| E08 | Reproducible verification and execution evidence | Verification and limitations | [Setup commands](README.md#phase-1-verification) and local transcripts for [Phase 1](docs/evidence/phase-1.txt) and [Phase 2](docs/evidence/phase-2.txt). Full-system rerun pending Phase 7. |
 
 Figure numbers and report sections are reference labels for the eventual academic report. Keep implementation instructions and raw evidence here and cite only the relevant figures and results in the 10-page main report.
 
@@ -25,3 +25,33 @@ npm install --prefix "$tools_dir" --cache "$tools_dir/cache" --no-audit --no-fun
 cp docs/evidence/check-diagrams.mjs "$tools_dir/check.mjs"
 node "$tools_dir/check.mjs" docs/diagrams/*.mmd
 ```
+
+## Phase 2 local results
+
+| Check | Observed result |
+| --- | --- |
+| `npm ci --no-audit --no-fund` and `npm ls --depth=0` | Clean install and workspace/tool versions recorded. |
+| `npm run migrate -w @secureflow/api` twice | PostgreSQL 17.12 applied `001_catalog_orders.sql` to an empty database. The rerun reported up to date and `schema_migrations` contained one row. |
+| `npm run lint`, `npm test`, `npm run coverage` | Lint passed. Both test executions passed 23 tests across three files. Supertest exercised real PostgreSQL, including rollback, concurrent last-unit orders and concurrent retries. |
+| `npm run build` | Vite built the production assets. Node syntax checks passed for the API and migration entry points. |
+| [Browser smoke](docs/evidence/browser-smoke.mjs) | Chromium verified catalogue loading, administrator product creation, cart, checkout, reload of order confirmation, and stock decrement through a locally built frontend and live API. The catalogue fit a 390 px viewport. |
+
+| Workspace | Lines | Statements | Functions | Branches |
+| --- | ---: | ---: | ---: | ---: |
+| API | 91.28% | 90.53% | 88.57% | 96.97% |
+| Web | 99.19% | 97.35% | 98.28% | 89.61% |
+
+Both workspaces met the 80% lines, statements and functions threshold and the 75% branches threshold. Coverage comes from Vitest and includes unexercised entry points. The Chromium smoke is separate. The application is JavaScript, so no static type check was run. Initial checks exposed an unwritable npm cache and an incompatible JSX lint plugin. Using a writable cache and JSX-aware parser resolved those issues. The final [transcript](docs/evidence/phase-2.txt) records the successful rerun. No GitHub-hosted runs, staging deployments, Trivy results or delivery KPIs were collected during Phase 2.
+
+## Reproduce the Phase 2 browser smoke
+
+With a local application database migrated, start the development API and build and preview the frontend. Export the same local administrator token in your smoke-test shell. The test creates a uniquely named fictional product and places one order, so use a disposable application database.
+
+```sh
+browser_tools=$(mktemp -d)
+npm install --prefix "$browser_tools" --no-audit --no-fund playwright@1.65.1
+cp docs/evidence/browser-smoke.mjs "$browser_tools/browser-smoke.mjs"
+CHROMIUM_PATH=/usr/bin/chromium node "$browser_tools/browser-smoke.mjs"
+```
+
+The default target is `http://localhost:4173`. Set `SMOKE_URL` to override it. If using Playwright-managed Chromium, install it with `"$browser_tools/node_modules/.bin/playwright" install chromium` and omit `CHROMIUM_PATH`.

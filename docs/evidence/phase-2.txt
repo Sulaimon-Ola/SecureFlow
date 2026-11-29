@@ -1,0 +1,182 @@
+
+$ node --version
+v24.22.3
+
+$ npm --version
+11.19.1
+
+$ git log -1 --oneline
+024c594 Document SecureFlow architecture and establish npm workspaces
+
+$ npm ci --no-audit --no-fund
+
+added 328 packages in 3s
+
+$ npm ls --depth=0
+secureflow@0.1.0 /workspace/SecureFlow
+├── @eslint/js@10.0.1
+├─┬ @secureflow/api@0.1.0 -> ./apps/api
+│ ├── cors@2.8.6
+│ ├── express@5.3.0
+│ ├── helmet@8.3.0
+│ ├── pg@8.23.1
+│ └── zod@4.6.7
+├─┬ @secureflow/web@0.1.0 -> ./apps/web
+│ ├── react-dom@19.3.1
+│ ├── react-router-dom@7.18.7
+│ └── react@19.3.1
+├── @testing-library/jest-dom@8.0.0
+├── @testing-library/react@16.3.3
+├── @testing-library/user-event@14.6.13
+├── @typescript-eslint/parser@8.74.0
+├── @vitejs/plugin-react@6.3.0
+├── @vitest/coverage-v8@5.1.2
+├── eslint-plugin-react-hooks@7.1.1
+├── eslint@10.16.0
+├── globals@17.14.0
+├── jsdom@31.0.1
+├── supertest@7.3.2
+├── typescript@6.0.3
+├── vite@8.4.0
+└── vitest@5.1.2
+
+
+$ docker exec secureflow-phase2-db postgres --version
+postgres (PostgreSQL) 17.12
+
+$ docker exec secureflow-phase2-db pg_isready -U postgres
+/run/postgresql:5432 - accepting connections
+
+$ docker exec secureflow-phase2-db createdb -U postgres secureflow_phase2_final
+
+Using disposable databases secureflow_phase2_final and secureflow_test on loopback.
+
+$ npm run migrate -w @secureflow/api
+
+> @secureflow/api@0.1.0 migrate
+> node --env-file-if-exists=.env migrate.js
+
+.env not found. Continuing without it.
+Applied: 001_catalog_orders.sql
+
+$ npm run migrate -w @secureflow/api
+
+> @secureflow/api@0.1.0 migrate
+> node --env-file-if-exists=.env migrate.js
+
+.env not found. Continuing without it.
+Database schema is up to date
+
+$ docker exec secureflow-phase2-db psql -U postgres -d secureflow_phase2_final -Atc SELECT\ name\ FROM\ schema_migrations
+001_catalog_orders.sql
+
+$ npm run lint
+
+> secureflow@0.1.0 lint
+> eslint .
+
+
+$ npm test
+
+> secureflow@0.1.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+
+
+ Test Files  3 passed (3)
+      Tests  23 passed (23)
+   Start at  18:30:32
+   Duration  1.57s (tests 39%, environment 33%, import 19%, transform 10%)
+
+
+$ npm run coverage
+
+> secureflow@0.1.0 coverage
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /workspace/SecureFlow
+      Coverage enabled with v8
+
+
+ Test Files  3 passed (3)
+      Tests  23 passed (23)
+   Start at  18:30:34
+   Duration  2.00s (tests 46%, environment 31%, import 16%, transform 3%, worker 3%)
+
+ % Coverage report from v8
+----------------|---------|----------|---------|---------|-------------------
+File            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------------|---------|----------|---------|---------|-------------------
+All files       |   93.75 |       93 |   94.62 |   94.87 |
+ api            |       0 |        0 |       0 |       0 |
+  migrate.js    |       0 |      100 |     100 |       0 | 5-9
+  server.js     |       0 |        0 |       0 |       0 | 5-12
+ api/src        |    98.7 |      100 |     100 |   98.55 |
+  migrations.js |    91.3 |      100 |     100 |      90 | 23-24
+ web/src        |   97.35 |    89.61 |   98.27 |   99.19 |
+  App.jsx       |     100 |       75 |     100 |     100 | 14,39
+  api.js        |   91.66 |     90.9 |      75 |     100 | 12,18
+  main.jsx      |       0 |      100 |     100 |       0 | 7
+  resources.jsx |     100 |    84.61 |     100 |     100 | 10-11
+  shop.jsx      |   97.82 |     87.5 |     100 |     100 | 10,70
+----------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 93.75% ( 300/320 )
+Branches     : 93% ( 133/143 )
+Functions    : 94.62% ( 88/93 )
+Lines        : 94.87% ( 259/273 )
+================================================================================
+
+Coverage by application workspace (summed from coverage/coverage-summary.json)
+api lines 91.28% (136/149) | statements 90.53% (153/169) | functions 88.57% (31/35) | branches 96.97% (64/66)
+web lines 99.19% (123/124) | statements 97.35% (147/151) | functions 98.28% (57/58) | branches 89.61% (69/77)
+
+$ npm run build
+
+> secureflow@0.1.0 build
+> npm run build -w @secureflow/web && npm run build -w @secureflow/api
+
+
+> @secureflow/web@0.1.0 build
+> vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.39 kB │ gzip:  0.26 kB
+dist/assets/index-CNbJRKHR.css    1.19 kB │ gzip:  0.63 kB
+dist/assets/index-DnwCbeIt.js   266.53 kB │ gzip: 84.55 kB
+
+✓ built in 120ms
+
+> @secureflow/api@0.1.0 build
+> node --check server.js && node --check migrate.js
+
+
+$ chromium --version
+Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)
+
+$ node apps/api/server.js
+
+$ cd apps/web && node ../../node_modules/vite/bin/vite.js preview --host 127.0.0.1 --strictPort
+SecureFlow API listening on http://127.0.0.1:3000
+  ➜  Local:   http://127.0.0.1:4173/
+
+$ curl --noproxy \* -fsS http://127.0.0.1:4173/api/ready
+{"status":"ready"}
+
+$ cp docs/evidence/browser-smoke.mjs /tmp/secureflow-browser/browser-smoke.mjs
+
+$ node /tmp/secureflow-browser/browser-smoke.mjs
+PASS built catalogue and proxied database readiness
+PASS created product through browser administration
+PASS cart, checkout, persisted order confirmation and total
+PASS persisted stock decrement and 390px catalogue width
+
+$ git diff --check

@@ -13,3 +13,10 @@ Phase 1 defines the design. Implementation evidence is tracked in [EVIDENCE.md](
 | Tests | Vitest shares tooling with Vite, Supertest exercises the real Express HTTP stack, and Playwright covers browser journeys. Jest and Cypress are viable alternatives. Separating test layers makes business-logic, HTTP and browser failures easier to identify and keeps browser runs focused. |
 | Vulnerability scanning | Trivy checks dependency and image findings through one scanner. npm audit covers npm dependencies while a separate scanner would be needed for OS packages. Scanner database updates can change results for an unchanged commit, so retain scan timestamps and reports. |
 | Observability | Prometheus and Grafana provide queryable metrics and dashboards with self-hosted tooling. Hosted APM offers managed retention and tracing but adds an external account and integration. Normalized route labels keep time-series cardinality bounded. |
+
+## Phase 2 implementation decisions
+
+- Use server-side Zod schemas and parameterized `pg` queries. An ORM could simplify CRUD mapping, while explicit SQL makes the order transaction, row locks and migration ordering visible for review.
+- Use a development-only administrator bearer token and disable mutation routes in production. Full account management or an identity provider would support user-level auditing and token rotation at greater scope. Order lookups use unguessable references and expose only fictional line items, totals and status.
+- Increment the product revision as inventory changes so stale administration forms cannot restore sold stock. Archive products to keep their order history. Use a fixed EUR currency and persist name and price snapshots at checkout.
+- Vite proxies browser requests to the API locally. Same-origin requests simplify browser configuration. Explicit CORS is available for a separate trusted origin when needed.

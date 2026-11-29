@@ -7,3 +7,16 @@ test-results/
 .env.*
 !.env.example
 *.log
+
+# Local secrets and database exports
+secrets/
+credentials/
+*.pem
+*.key
+.npmrc.local
+.pgpass
+*.dump
+*.backup
+*.sql.gz
+*.sql.dump
+*dump*.sql
