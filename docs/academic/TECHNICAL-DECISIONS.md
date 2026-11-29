@@ -1,0 +1,12 @@
+# Technical decisions for the case study
+
+| Choice | Alternatives and rationale | Observed project evidence |
+| --- | --- | --- |
+| GitHub Actions | Native PR checks and hosted runners suit the existing GitHub repository. Jenkins gives infrastructure control with a controller to maintain. GitLab CI/CD is comparable on its own hosting platform. Hosted runners simplify handoff, with access and plan limits for artifacts and approvals. | PR and main checks and separate staging jobs executed. The available CLI authorization could not create PRs. |
+| Docker Engine and Compose | Podman offers daemonless operation and rootless execution. Docker also supports rootless operation. Using the same Compose and BuildKit tooling on the development host and hosted runner reduced compatibility work. | Digest builds, non-root app users and isolated Compose networks were verified. A managed proxy required a build-only trust bundle. |
+| PostgreSQL | SQLite reduces operational setup, while PostgreSQL provides row-level locks, transactions and constraints suited to concurrent checkout. The separate service adds migration and readiness management. | Migration reruns, rollback, concurrency and order persistence were tested. |
+| Vitest and Playwright | Vitest fits Vite source and coverage. Playwright verifies real browser navigation and API integration. Jest and Cypress are alternatives with different runner and debug models. Browser installation and fixtures add time and maintenance. | Unit, integration and browser runs passed. Coverage gates ran at existing thresholds. |
+| Trivy | npm audit is npm-focused. Grype is another package and image scanner. Trivy gives one policy for the lockfile and runtime images, at the cost of advisory feed dependence and ongoing remediation. | Real baseline findings blocked progression, remediated app images passed, and monitoring findings remain visible. |
+| Prometheus and Grafana | Managed alternatives can reduce patching and storage overhead but introduce usage costs and external dependencies. The local overlay provides bounded scrape and retention behavior at modest lab scale. | Real local traces of workload and recovery, with provisioned dashboards. No production alerts or remote retention were validated. |
+
+See [DECISIONS.md](../../DECISIONS.md) for the engineering decision history and [reference sources](REFERENCE-SOURCES.md) for authoritative support.
